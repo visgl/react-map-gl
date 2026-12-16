@@ -10,12 +10,11 @@ import useIsomorphicLayoutEffect from '../utils/use-isomorphic-layout-effect';
 import setGlobals, {GlobalSettings} from '../utils/set-globals';
 import type {MapLib, MapOptions} from '../types/lib';
 
-export type MapContextValue = {
-  mapLib: MapLib;
-  map: MapRef;
-};
+import {MapContext} from '@vis.gl/react-maplibre/context';
+import type {MapContextValue} from '@vis.gl/react-maplibre/context';
 
-export const MapContext = React.createContext<MapContextValue>(null);
+export {MapContext};
+export type {MapContextValue};
 
 type MapInitOptions = Omit<
   MapOptions,

@@ -1,5 +1,9 @@
 # What's new
 
+## Unreleased
+
+- Add lightweight `react-map-gl/mapbox/context` and `react-map-gl/maplibre/context` entries for integrations that need the enclosing map without importing the map components.
+
 ## react-map-gl v8.1
 
 Release date: Oct 2025

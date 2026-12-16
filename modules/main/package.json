@@ -31,6 +31,14 @@
       "types": "./dist/mapbox-legacy/index.d.ts",
       "require": "./dist/mapbox-legacy/index.cjs",
       "import": "./dist/mapbox-legacy/index.js"
+    },
+    "./mapbox/context": {
+      "types": "./dist/mapbox/context.d.ts",
+      "default": "./dist/mapbox/context.js"
+    },
+    "./maplibre/context": {
+      "types": "./dist/maplibre/context.d.ts",
+      "default": "./dist/maplibre/context.js"
     }
   },
   "typesVersions": {
@@ -43,6 +51,12 @@
       ],
       "mapbox-legacy": [
         "./dist/mapbox-legacy/index.d.ts"
+      ],
+      "mapbox/context": [
+        "./dist/mapbox/context.d.ts"
+      ],
+      "maplibre/context": [
+        "./dist/maplibre/context.d.ts"
       ]
     }
   },

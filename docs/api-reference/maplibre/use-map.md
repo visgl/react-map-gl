@@ -68,3 +68,25 @@ If the hook is used inside a decendent of a `Map` component, the returned object
 ## Source
 
 [use-map.tsx](https://github.com/visgl/react-map-gl/tree/8.0-release/modules/react-maplibre/src/components/use-map.tsx)
+
+## MapContext
+
+Libraries that only need the enclosing map can import `MapContext` from the lightweight context entry. It loads React without loading the map components or map library:
+
+```tsx
+import {useContext} from 'react';
+import {MapContext} from 'react-map-gl/maplibre/context';
+import type {MapContextValue} from 'react-map-gl/maplibre/context';
+
+function CustomOverlay() {
+  const context: MapContextValue | null = useContext(MapContext);
+  // Pass context?.map to the overlay integration.
+  return null;
+}
+```
+
+The context value contains `map`, the enclosing [MapRef](./types.md#mapref), and `mapLib`, the library used to create it. It is `null` outside a mounted `Map`. The `Map` owns the provider; integrations should read the context rather than replace it.
+
+Use the context entry that matches the enclosing map's flavor. Mapbox and MapLibre have separate contexts. ES module imports and CommonJS `require()` calls share the same instance for each flavor.
+
+For application controls and access to maps registered with `MapProvider`, continue using `useMap`.

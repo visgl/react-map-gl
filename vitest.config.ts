@@ -8,6 +8,8 @@ const nodeTestPatterns = [
 ];
 const browserTestPatterns = ['modules/**/test/{components,utils}/**/*.spec.{js,jsx,ts,tsx}'];
 const aliases = {
+  '@vis.gl/react-mapbox/context': resolve(rootDir, 'modules/react-mapbox/src/context/index.js'),
+  '@vis.gl/react-maplibre/context': resolve(rootDir, 'modules/react-maplibre/src/context/index.js'),
   'react-map-gl': resolve(rootDir, 'modules/main/src'),
   '@vis.gl/react-mapbox': resolve(rootDir, 'modules/react-mapbox/src'),
   '@vis.gl/react-maplibre': resolve(rootDir, 'modules/react-maplibre/src'),
@@ -25,6 +27,7 @@ export default getVitestConfig({
     },
     browser: {
       resolve: {alias: aliases},
+      optimizeDeps: {include: ['@vis.gl/react-mapbox/context', '@vis.gl/react-maplibre/context']},
       test: {
         fileParallelism: false,
         include: browserTestPatterns,
@@ -33,6 +36,7 @@ export default getVitestConfig({
     },
     headless: {
       resolve: {alias: aliases},
+      optimizeDeps: {include: ['@vis.gl/react-mapbox/context', '@vis.gl/react-maplibre/context']},
       test: {
         fileParallelism: false,
         include: browserTestPatterns,
