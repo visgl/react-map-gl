@@ -32,13 +32,14 @@ test('Popup', async () => {
   await act(() =>
     root.render(
       <Map ref={mapRef} mapLib={import('mapbox-gl-v3')} mapboxAccessToken={MapboxAccessToken}>
-        <Popup ref={popupRef} longitude={-122} latitude={38} offset={[0, 10]}>
+        <Popup ref={popupRef} longitude={-122} latitude={38} offset={[0, 10]} anchor="bottom">
           <div id="popup-content">You are here</div>
         </Popup>
       </Map>
     )
   );
 
+  expect(popup.options.anchor, 'anchor updates without an offset change').toBe('bottom');
   expect(offset, 'offset did not change deeply').toBe(popup.options.offset);
   expect(rootContainer.querySelector('#popup-content'), 'content is rendered').toBeTruthy();
 
