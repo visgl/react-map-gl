@@ -75,10 +75,10 @@ export const Popup = memo(
         popup.setLngLat([props.longitude, props.latitude]);
       }
       if (props.offset && !deepEqual(oldProps.offset, props.offset)) {
-        popup.options.anchor = props.anchor;
         popup.setOffset(props.offset);
       }
       if (oldProps.anchor !== props.anchor || oldProps.maxWidth !== props.maxWidth) {
+        popup.options.anchor = props.anchor;
         popup.setMaxWidth(props.maxWidth);
       }
       const classNameDiff = compareClassNames(oldProps.className, props.className);
