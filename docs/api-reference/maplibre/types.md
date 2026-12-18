@@ -254,7 +254,7 @@ An object with the following fields:
 - `tile`: any
 - `coord`: Coordinate
 
-See [MapDataEvent](https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapDataEvent/).
+See [MapSourceDataEvent](https://maplibre.org/maplibre-gl-js/docs/API/classes/MapSourceDataEvent/).
 
 #### ErrorEvent
 
