@@ -111,14 +111,14 @@ function MapView() {
     <Map
       {...viewState}
       onMove={onMove}
-      mapStyle="mapbox://styles/mapbox/streets-v9" >
+      mapStyle="mapbox://styles/mapbox/streets-v9"
     >
       {vehicles.map(vehicle => (
         <Marker key={vehicle.id}
           longitude={vehicle.coordinates[0]}
           latitude={vehicle.coordinates[1]}>
           <svg>
-            // vehicle icon
+            {/* vehicle icon */}
           </svg>
         </Marker>)
       )}
@@ -137,7 +137,7 @@ One way to improve the performance is `useMemo`:
       longitude={vehicle.coordinates[0]}
       latitude={vehicle.coordinates[1]}>
       <svg>
-        // vehicle icon
+        {/* vehicle icon */}
       </svg>
     </Marker>)
   ), [vehicles]);
@@ -146,12 +146,11 @@ One way to improve the performance is `useMemo`:
     <Map
       {...viewState}
       onMove={onMove}
-      mapStyle="mapbox://styles/mapbox/streets-v9" >
+      mapStyle="mapbox://styles/mapbox/streets-v9"
     >
       {markers}
     </Map>
   );
-}
 ```
 
 This prevents React from rerendering the markers unless they have changed.
@@ -170,7 +169,7 @@ If your application can do without complicated DOM objects and CSS styling, cons
     <Map
       {...viewState}
       onMove={onMove}
-      mapStyle="mapbox://styles/mapbox/streets-v9" >
+      mapStyle="mapbox://styles/mapbox/streets-v9"
     >
       <Source id="vehicles" type="geojson" data={vehiclesGeoJSON}>
         <Layer type="symbol"

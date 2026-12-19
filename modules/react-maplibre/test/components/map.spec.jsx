@@ -1,12 +1,23 @@
 /* global setTimeout, document */
-import test from 'tape-promise/tape';
+import {expect, test} from 'vitest';
 import * as React from 'react';
 import {createRoot} from 'react-dom/client';
+import {act} from 'react-dom/test-utils';
 import {Map} from '@vis.gl/react-maplibre';
-import {sleep, waitForMapLoad} from '../utils/test-utils';
+import Maplibre from '../../src/maplibre/maplibre';
+import {waitForMapLoad, actUntil} from '../utils/test-utils';
 
-test('Map', async t => {
-  t.ok(Map, 'Map is defined');
+function getCameraConstraints(map) {
+  return {
+    minZoom: map.getMinZoom(),
+    maxZoom: map.getMaxZoom(),
+    minPitch: map.getMinPitch(),
+    maxPitch: map.getMaxPitch()
+  };
+}
+
+test('Map', async () => {
+  expect(Map, 'Map is defined').toBeTruthy();
 
   const root = createRoot(document.createElement('div'));
   const mapRef = {current: null};
@@ -14,161 +25,281 @@ test('Map', async t => {
   let onloadCalled = 0;
   const onLoad = () => onloadCalled++;
 
-  root.render(
-    <Map ref={mapRef} initialViewState={{longitude: -100, latitude: 40, zoom: 4}} onLoad={onLoad} />
+  await act(() =>
+    root.render(
+      <Map
+        ref={mapRef}
+        initialViewState={{longitude: -100, latitude: 40, zoom: 4}}
+        onLoad={onLoad}
+      />
+    )
   );
 
   await waitForMapLoad(mapRef);
 
-  t.ok(mapRef.current, 'Map is created');
-  t.is(mapRef.current.getCenter().lng, -100, 'longitude is set');
-  t.is(mapRef.current.getCenter().lat, 40, 'latitude is set');
-  t.is(mapRef.current.getZoom(), 4, 'zoom is set');
+  expect(mapRef.current, 'Map is created').toBeTruthy();
+  expect(mapRef.current.getCenter().lng, 'longitude is set').toBe(-100);
+  expect(mapRef.current.getCenter().lat, 'latitude is set').toBe(40);
+  expect(mapRef.current.getZoom(), 'zoom is set').toBe(4);
 
-  root.render(<Map ref={mapRef} longitude={-122} latitude={38} zoom={14} onLoad={onLoad} />);
-  await sleep(1);
+  await act(() =>
+    root.render(<Map ref={mapRef} longitude={-122} latitude={38} zoom={14} onLoad={onLoad} />)
+  );
 
-  t.is(mapRef.current.getCenter().lng, -122, 'longitude is updated');
-  t.is(mapRef.current.getCenter().lat, 38, 'latitude is updated');
-  t.is(mapRef.current.getZoom(), 14, 'zoom is updated');
+  expect(mapRef.current.getCenter().lng, 'longitude is updated').toBe(-122);
+  expect(mapRef.current.getCenter().lat, 'latitude is updated').toBe(38);
+  expect(mapRef.current.getZoom(), 'zoom is updated').toBe(14);
 
-  t.is(onloadCalled, 1, 'onLoad is called');
+  expect(onloadCalled, 'onLoad is called').toBe(1);
 
-  root.unmount();
-
-  t.end();
+  await act(() => root.unmount());
 });
 
-test('Map#uncontrolled', t => {
+test('Map resets camera constraints to MapLibre defaults', async () => {
   const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
 
-  function onLoad(e) {
-    e.target.easeTo({center: [-122, 38], zoom: 14, duration: 100});
+  await act(() => root.render(<Map ref={mapRef} />));
+  await waitForMapLoad(mapRef);
+
+  const defaults = getCameraConstraints(mapRef.current);
+
+  await act(() =>
+    root.render(<Map ref={mapRef} minZoom={2} maxZoom={10} minPitch={5} maxPitch={40} />)
+  );
+
+  expect(getCameraConstraints(mapRef.current)).toEqual({
+    minZoom: 2,
+    maxZoom: 10,
+    minPitch: 5,
+    maxPitch: 40
+  });
+
+  await act(() =>
+    root.render(<Map ref={mapRef} minZoom={null} maxZoom={null} minPitch={null} maxPitch={null} />)
+  );
+
+  expect(getCameraConstraints(mapRef.current)).toEqual(defaults);
+
+  await act(() =>
+    root.render(<Map ref={mapRef} minZoom={3} maxZoom={11} minPitch={6} maxPitch={41} />)
+  );
+  await act(() =>
+    root.render(
+      <Map
+        ref={mapRef}
+        minZoom={undefined}
+        maxZoom={undefined}
+        minPitch={undefined}
+        maxPitch={undefined}
+      />
+    )
+  );
+
+  expect(getCameraConstraints(mapRef.current)).toEqual(defaults);
+
+  await act(() =>
+    root.render(<Map ref={mapRef} minZoom={4} maxZoom={12} minPitch={7} maxPitch={42} />)
+  );
+  await act(() => root.render(<Map ref={mapRef} />));
+
+  expect(getCameraConstraints(mapRef.current)).toEqual(defaults);
+
+  await act(() => root.unmount());
+
+  for (const resetValue of [null, undefined]) {
+    const initialRoot = createRoot(document.createElement('div'));
+    const initialMapRef = {current: null};
+    await act(() =>
+      initialRoot.render(
+        <Map
+          ref={initialMapRef}
+          minZoom={resetValue}
+          maxZoom={resetValue}
+          minPitch={resetValue}
+          maxPitch={resetValue}
+        />
+      )
+    );
+    await waitForMapLoad(initialMapRef);
+    expect(getCameraConstraints(initialMapRef.current)).toEqual(defaults);
+    await act(() => initialRoot.unmount());
   }
-  let lastCenter;
-  function onRender(e) {
-    const center = e.target.getCenter();
-    if (lastCenter) {
-      t.ok(lastCenter.lng > center.lng && lastCenter.lat > center.lat, `animated to ${center}`);
+});
+
+test('Map resets camera constraints when reusing a map', async () => {
+  const firstRoot = createRoot(document.createElement('div'));
+  const firstMapRef = {current: null};
+
+  await act(() => firstRoot.render(<Map ref={firstMapRef} reuseMaps />));
+  await waitForMapLoad(firstMapRef);
+
+  const defaults = getCameraConstraints(firstMapRef.current);
+
+  await act(() =>
+    firstRoot.render(
+      <Map ref={firstMapRef} reuseMaps minZoom={2} maxZoom={10} minPitch={5} maxPitch={40} />
+    )
+  );
+  await act(() => firstRoot.unmount());
+
+  const secondRoot = createRoot(document.createElement('div'));
+  const secondMapRef = {current: null};
+  await act(() => secondRoot.render(<Map ref={secondMapRef} reuseMaps />));
+  await waitForMapLoad(secondMapRef);
+
+  expect(getCameraConstraints(secondMapRef.current)).toEqual(defaults);
+
+  await act(() => secondRoot.unmount());
+  while (Maplibre.savedMaps.length > 0) {
+    Maplibre.savedMaps.pop().destroy();
+  }
+});
+
+test('Map#uncontrolled', async () => {
+  await actUntil(resolveTest => {
+    const root = createRoot(document.createElement('div'));
+
+    function onLoad(e) {
+      e.target.easeTo({center: [-122, 38], zoom: 14, duration: 100});
     }
-    lastCenter = center;
-  }
-  function onMoveEnd() {
-    root.unmount();
-    t.end();
-  }
+    let lastCenter;
+    function onRender(e) {
+      const center = e.target.getCenter();
+      if (lastCenter) {
+        expect(
+          lastCenter.lng > center.lng && lastCenter.lat > center.lat,
+          `animated to ${center}`
+        ).toBeTruthy();
+      }
+      lastCenter = center;
+    }
+    function onMoveEnd() {
+      root.unmount();
+      resolveTest();
+    }
 
-  root.render(
-    <Map
-      initialViewState={{longitude: -100, latitude: 40, zoom: 4}}
-      onLoad={onLoad}
-      onRender={onRender}
-      onMoveEnd={onMoveEnd}
-    />
-  );
-});
-
-test('Map#controlled#no-update', t => {
-  const root = createRoot(document.createElement('div'));
-
-  function onLoad(e) {
-    e.target.easeTo({center: [-122, 38], zoom: 14, duration: 100});
-  }
-  function onRender(e) {
-    const center = e.target.getCenter();
-    t.ok(center.lng === -100 && center.lat === 40, `map center should match props: ${center}`);
-  }
-  function onMoveEnd() {
-    root.unmount();
-    t.end();
-  }
-
-  root.render(
-    <Map
-      longitude={-100}
-      latitude={40}
-      zoom={4}
-      onLoad={onLoad}
-      onMoveEnd={onMoveEnd}
-      onRender={onRender}
-    />
-  );
-});
-
-test('Map#controlled#mirror-back', t => {
-  const root = createRoot(document.createElement('div'));
-
-  function onLoad(e) {
-    e.target.easeTo({center: [-122, 38], zoom: 14, duration: 100});
-  }
-  function onRender(vs, e) {
-    const center = e.target.getCenter();
-    t.ok(
-      vs.longitude === center.lng && vs.latitude === center.lat,
-      `map center should match state: ${center}`
-    );
-  }
-  function onMoveEnd() {
-    root.unmount();
-    t.end();
-  }
-
-  function App() {
-    const [viewState, setViewState] = React.useState({
-      longitude: -100,
-      latitude: 40,
-      zoom: 4
-    });
-
-    return (
+    root.render(
       <Map
-        {...viewState}
+        initialViewState={{longitude: -100, latitude: 40, zoom: 4}}
         onLoad={onLoad}
-        onMove={e => setViewState(e.viewState)}
-        onRender={onRender.bind(null, viewState)}
+        onRender={onRender}
         onMoveEnd={onMoveEnd}
       />
     );
-  }
-
-  root.render(<App />);
+  });
 });
 
-test('Map#controlled#delayed-update', t => {
-  const root = createRoot(document.createElement('div'));
+test('Map#controlled#no-update', async () => {
+  await actUntil(resolveTest => {
+    const root = createRoot(document.createElement('div'));
 
-  function onLoad(e) {
-    e.target.easeTo({center: [-122, 38], zoom: 14, duration: 100});
-  }
-  function onRender(vs, e) {
-    const center = e.target.getCenter();
-    t.ok(
-      vs.longitude === center.lng && vs.latitude === center.lat,
-      `map center should match state: ${center}`
-    );
-  }
-  function onMoveEnd() {
-    root.unmount();
-    t.end();
-  }
+    function onLoad(e) {
+      e.target.easeTo({center: [-122, 38], zoom: 14, duration: 100});
+    }
+    function onRender(e) {
+      const center = e.target.getCenter();
+      expect(
+        center.lng === -100 && center.lat === 40,
+        `map center should match props: ${center}`
+      ).toBeTruthy();
+    }
+    function onMoveEnd() {
+      root.unmount();
+      resolveTest();
+    }
 
-  function App() {
-    const [viewState, setViewState] = React.useState({
-      longitude: -100,
-      latitude: 40,
-      zoom: 4
-    });
-
-    return (
+    root.render(
       <Map
-        {...viewState}
+        longitude={-100}
+        latitude={40}
+        zoom={4}
         onLoad={onLoad}
-        onMove={e => setTimeout(() => setViewState(e.viewState))}
-        onRender={onRender.bind(null, viewState)}
         onMoveEnd={onMoveEnd}
+        onRender={onRender}
       />
     );
-  }
+  });
+});
 
-  root.render(<App />);
+test('Map#controlled#mirror-back', async () => {
+  await actUntil(resolveTest => {
+    const root = createRoot(document.createElement('div'));
+
+    function onLoad(e) {
+      e.target.easeTo({center: [-122, 38], zoom: 14, duration: 100});
+    }
+    function onRender(vs, e) {
+      const center = e.target.getCenter();
+      expect(
+        vs.longitude === center.lng && vs.latitude === center.lat,
+        `map center should match state: ${center}`
+      ).toBeTruthy();
+    }
+    function onMoveEnd() {
+      root.unmount();
+      resolveTest();
+    }
+
+    function App() {
+      const [viewState, setViewState] = React.useState({
+        longitude: -100,
+        latitude: 40,
+        zoom: 4
+      });
+
+      return (
+        <Map
+          {...viewState}
+          onLoad={onLoad}
+          onMove={e => setViewState(e.viewState)}
+          onRender={onRender.bind(null, viewState)}
+          onMoveEnd={onMoveEnd}
+        />
+      );
+    }
+
+    root.render(<App />);
+  });
+});
+
+test('Map#controlled#delayed-update', async () => {
+  await actUntil(resolveTest => {
+    const root = createRoot(document.createElement('div'));
+
+    function onLoad(e) {
+      e.target.easeTo({center: [-122, 38], zoom: 14, duration: 100});
+    }
+    function onRender(vs, e) {
+      const center = e.target.getCenter();
+      expect(
+        vs.longitude === center.lng && vs.latitude === center.lat,
+        `map center should match state: ${center}`
+      ).toBeTruthy();
+    }
+    function onMoveEnd() {
+      root.unmount();
+      resolveTest();
+    }
+
+    function App() {
+      const [viewState, setViewState] = React.useState({
+        longitude: -100,
+        latitude: 40,
+        zoom: 4
+      });
+
+      return (
+        <Map
+          {...viewState}
+          onLoad={onLoad}
+          onMove={e => setTimeout(() => setViewState(e.viewState))}
+          onRender={onRender.bind(null, viewState)}
+          onMoveEnd={onMoveEnd}
+        />
+      );
+    }
+
+    root.render(<App />);
+  });
 });

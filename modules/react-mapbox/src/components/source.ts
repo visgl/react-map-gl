@@ -3,6 +3,7 @@ import {useContext, useEffect, useMemo, useState, useRef, cloneElement} from 're
 import {MapContext} from './map';
 import assert from '../utils/assert';
 import {deepEqual} from '../utils/deep-equal';
+import {removeSource} from '../utils/remove-source';
 
 import type {
   SourceSpecification,
@@ -44,11 +45,13 @@ function updateSource(source: AnySourceImplementation, props: SourceProps, prevP
 
   let changedKey = '';
   let changedKeyCount = 0;
+  const changedKeys: string[] = [];
 
   for (const key in props) {
     if (key !== 'children' && key !== 'id' && !deepEqual(prevProps[key], props[key])) {
       changedKey = key;
       changedKeyCount++;
+      changedKeys.push(key);
     }
   }
 
@@ -59,7 +62,15 @@ function updateSource(source: AnySourceImplementation, props: SourceProps, prevP
   const type = props.type;
 
   if (type === 'geojson') {
-    (source as GeoJSONSourceImplementation).setData(props.data);
+    // Only send data when it changed, it may have been set imperatively
+    for (const key of changedKeys) {
+      if (key === 'data') {
+        (source as GeoJSONSourceImplementation).setData(props.data);
+      } else {
+        // eslint-disable-next-line
+        console.warn(`Unable to update <Source> prop: ${key}`);
+      }
+    }
   } else if (type === 'image') {
     (source as ImageSourceImplementation).updateImage({
       url: props.url,
@@ -108,7 +119,7 @@ export function Source(props: SourceProps) {
               }
             }
           }
-          map.removeSource(id);
+          removeSource(map, id);
         }
       };
     }
