@@ -58,6 +58,45 @@ test('Map', async () => {
   await act(() => root.unmount());
 });
 
+test('Map resets maxBounds to the Mapbox default when the prop is removed', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+
+  await act(() =>
+    root.render(
+      <Map ref={mapRef} mapLib={import('mapbox-gl-v3')} mapboxAccessToken={MapboxAccessToken} />
+    )
+  );
+  await waitForMapLoad(mapRef);
+
+  const map = mapRef.current.getMap();
+  expect(map.getMaxBounds(), 'no bounds by default').toBe(null);
+
+  await act(() =>
+    root.render(
+      <Map
+        ref={mapRef}
+        mapLib={import('mapbox-gl-v3')}
+        mapboxAccessToken={MapboxAccessToken}
+        maxBounds={[-10, -20, 30, 40]}
+      />
+    )
+  );
+  expect(map.getMaxBounds().toArray(), 'maxBounds is set').toEqual([
+    [-10, -20],
+    [30, 40]
+  ]);
+
+  await act(() =>
+    root.render(
+      <Map ref={mapRef} mapLib={import('mapbox-gl-v3')} mapboxAccessToken={MapboxAccessToken} />
+    )
+  );
+  expect(map.getMaxBounds(), 'maxBounds is cleared').toBe(null);
+
+  await act(() => root.unmount());
+});
+
 test('Map#invalid token', async () => {
   const root = createRoot(document.createElement('div'));
   const mapRef = {current: null};
