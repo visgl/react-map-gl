@@ -31,15 +31,18 @@
     "README.md"
   ],
   "dependencies": {
-    "@maplibre/maplibre-gl-style-spec": "^19.2.1"
+    "@maplibre/maplibre-gl-style-spec": "^19.2.1",
+    "@vis.gl/react-fiber": "0.0.0"
   },
   "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.3",
     "maplibre-gl": "^6.0.0"
   },
   "peerDependencies": {
     "maplibre-gl": ">=4.0.0",
-    "react": ">=16.3.0",
-    "react-dom": ">=16.3.0"
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
   },
   "peerDependenciesMeta": {
     "maplibre-gl": {

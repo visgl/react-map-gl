@@ -1,11 +1,17 @@
 import * as React from 'react';
-import {useEffect, memo} from 'react';
-import {applyReactStyle} from '../utils/apply-react-style';
-import {useControl} from './use-control';
+import {memo} from 'react';
+import {Control} from './control';
+import {MapContext} from './map';
 
-import type {ControlPosition, NavigationControlOptions} from '../types/lib';
+import type {
+  ControlPosition,
+  NavigationControlInstance,
+  NavigationControlOptions
+} from '../types/lib';
 
 export type NavigationControlProps = NavigationControlOptions & {
+  /** Access the native control. */
+  ref?: React.Ref<NavigationControlInstance>;
   /** Placement of the control relative to the map. */
   position?: ControlPosition;
   /** CSS style override, applied to the control's container */
@@ -13,15 +19,11 @@ export type NavigationControlProps = NavigationControlOptions & {
 };
 
 function _NavigationControl(props: NavigationControlProps) {
-  const ctrl = useControl(({mapLib}) => new mapLib.NavigationControl(props), {
-    position: props.position
+  const {mapLib} = React.useContext(MapContext);
+  return React.createElement(Control<typeof mapLib.NavigationControl>, {
+    ...props,
+    type: mapLib.NavigationControl
   });
-
-  useEffect(() => {
-    applyReactStyle(ctrl._container, props.style);
-  }, [props.style]);
-
-  return null;
 }
 
 export const NavigationControl = memo(_NavigationControl);

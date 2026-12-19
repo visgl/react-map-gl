@@ -1,5 +1,6 @@
 /* global document */
 import * as React from 'react';
+import {Dom} from '@vis.gl/react-fiber';
 import {createPortal} from 'react-dom';
 import {useImperativeHandle, useEffect, useMemo, useRef, useContext, forwardRef, memo} from 'react';
 import {applyReactStyle} from '../utils/apply-react-style';
@@ -26,7 +27,7 @@ export type PopupProps = PopupOptions & {
 };
 
 /* eslint-disable complexity,max-statements */
-export const Popup = memo(
+const PopupImpl = memo(
   forwardRef((props: PopupProps, ref: React.Ref<PopupInstance>) => {
     const {map, mapLib} = useContext(MapContext);
     const container = useMemo(() => {
@@ -92,4 +93,8 @@ export const Popup = memo(
 
     return createPortal(props.children, container);
   })
+);
+
+export const Popup = forwardRef<PopupInstance, PopupProps>((props, ref) =>
+  React.createElement(Dom, null, React.createElement(PopupImpl, {...props, ref}))
 );

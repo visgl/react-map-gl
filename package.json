@@ -27,6 +27,9 @@
     "metrics": "ocular-metrics",
     "update-release-branch": "scripts/update-release-branch.sh"
   },
+  "resolutions": {
+    "@vis.gl/react-fiber": "portal:../react-fiber"
+  },
   "devDependencies": {
     "@types/geojson": "^7946.0.8",
     "@types/node": "^22.12.0",
@@ -40,8 +43,8 @@
     "mapbox-gl-v3": "npm:mapbox-gl@3.9.0",
     "playwright": "^1.58.0",
     "pre-commit": "^1.2.2",
-    "react": "^18.0.0",
-    "react-dom": "^18.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.5",
     "vitest": "^4.0.18"
   },
   "pre-commit": [

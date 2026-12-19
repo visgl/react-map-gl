@@ -1,12 +1,14 @@
 import * as React from 'react';
-import {useEffect, memo} from 'react';
-import {applyReactStyle} from '../utils/apply-react-style';
-import {useControl} from './use-control';
+import {memo} from 'react';
+import {Control} from './control';
+import {MapContext} from './map';
 
-import type {ControlPosition} from '../types/lib';
+import type {ControlPosition, TerrainControlInstance} from '../types/lib';
 import type {TerrainSpecification} from '../types/style-spec';
 
 export type TerrainControlProps = TerrainSpecification & {
+  /** Access the native control. */
+  ref?: React.Ref<TerrainControlInstance>;
   /** Placement of the control relative to the map. */
   position?: ControlPosition;
   /** CSS style override, applied to the control's container */
@@ -14,15 +16,11 @@ export type TerrainControlProps = TerrainSpecification & {
 };
 
 function _TerrainControl(props: TerrainControlProps) {
-  const ctrl = useControl(({mapLib}) => new mapLib.TerrainControl(props), {
-    position: props.position
+  const {mapLib} = React.useContext(MapContext);
+  return React.createElement(Control<typeof mapLib.TerrainControl>, {
+    ...props,
+    type: mapLib.TerrainControl
   });
-
-  useEffect(() => {
-    applyReactStyle(ctrl._container, props.style);
-  }, [props.style]);
-
-  return null;
 }
 
 export const TerrainControl = memo(_TerrainControl);

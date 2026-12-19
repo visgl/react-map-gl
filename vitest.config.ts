@@ -14,17 +14,20 @@ const aliases = {
   'test': resolve(rootDir, 'test')
 };
 
+// The linked renderer and the application must share React's hook dispatcher.
+const resolveConfig = {alias: aliases, dedupe: ['react', 'react-dom']};
+
 export default getVitestConfig({
   projects: {
     node: {
-      resolve: {alias: aliases},
+      resolve: resolveConfig,
       test: {
         environment: 'jsdom',
         include: nodeTestPatterns
       }
     },
     browser: {
-      resolve: {alias: aliases},
+      resolve: resolveConfig,
       test: {
         fileParallelism: false,
         include: browserTestPatterns,
@@ -32,7 +35,7 @@ export default getVitestConfig({
       }
     },
     headless: {
-      resolve: {alias: aliases},
+      resolve: resolveConfig,
       test: {
         fileParallelism: false,
         include: browserTestPatterns,

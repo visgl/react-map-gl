@@ -1,11 +1,13 @@
 import * as React from 'react';
-import {useEffect, memo} from 'react';
-import {applyReactStyle} from '../utils/apply-react-style';
-import {useControl} from './use-control';
+import {memo} from 'react';
+import {Control} from './control';
+import {MapContext} from './map';
 
-import type {ControlPosition, LogoControlOptions} from '../types/lib';
+import type {ControlPosition, LogoControlInstance, LogoControlOptions} from '../types/lib';
 
 export type LogoControlProps = LogoControlOptions & {
+  /** Access the native control. */
+  ref?: React.Ref<LogoControlInstance>;
   /** Placement of the control relative to the map. */
   position?: ControlPosition;
   /** CSS style override, applied to the control's container */
@@ -13,13 +15,11 @@ export type LogoControlProps = LogoControlOptions & {
 };
 
 function _LogoControl(props: LogoControlProps) {
-  const ctrl = useControl(({mapLib}) => new mapLib.LogoControl(props), {position: props.position});
-
-  useEffect(() => {
-    applyReactStyle(ctrl._container, props.style);
-  }, [props.style]);
-
-  return null;
+  const {mapLib} = React.useContext(MapContext);
+  return React.createElement(Control<typeof mapLib.LogoControl>, {
+    ...props,
+    type: mapLib.LogoControl
+  });
 }
 
 export const LogoControl = memo(_LogoControl);

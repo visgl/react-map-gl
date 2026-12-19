@@ -12,8 +12,9 @@ export {ScaleControl} from './components/scale-control';
 export {TerrainControl} from './components/terrain-control';
 export {LogoControl} from './components/logo-control';
 export {GlobeControl} from './components/globe-control';
-export {Source} from './components/source';
-export {Layer} from './components/layer';
+export * from './components/source';
+export * from './components/layer';
+export {Control, type ControlProps} from './components/control';
 export {useControl} from './components/use-control';
 export {MapProvider, useMap} from './components/use-map';
 
@@ -29,11 +30,11 @@ export type {ScaleControlProps} from './components/scale-control';
 export type {TerrainControlProps} from './components/terrain-control';
 export type {LogoControlProps} from './components/logo-control';
 export type {GlobeControlProps} from './components/globe-control';
-export type {SourceProps} from './components/source';
-export type {LayerProps} from './components/layer';
 
 // Types
 export * from './types/common';
 export * from './types/events';
 export * from './types/lib';
 export * from './types/style-spec';
+export {Dom as Html} from '@vis.gl/react-fiber';
+export type {MapLibreControlProps} from './reconciler/renderer';

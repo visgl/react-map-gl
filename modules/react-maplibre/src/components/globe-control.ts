@@ -1,10 +1,13 @@
 import * as React from 'react';
-import {useEffect, memo} from 'react';
-import {applyReactStyle} from '../utils/apply-react-style';
-import {useControl} from './use-control';
-import {ControlPosition} from '../types/lib';
+import {memo} from 'react';
+import {Control} from './control';
+import {MapContext} from './map';
+
+import type {ControlPosition, GlobeControlInstance} from '../types/lib';
 
 export type GlobeControlProps = {
+  /** Access the native control. */
+  ref?: React.Ref<GlobeControlInstance>;
   /** Placement of the control relative to the map. */
   position?: ControlPosition;
   /** CSS style override, applied to the control's container */
@@ -12,24 +15,14 @@ export type GlobeControlProps = {
 };
 
 function _GlobeControl(props: GlobeControlProps) {
-  const ctrl = useControl(
-    ({mapLib}) => {
-      const GlobeControl = mapLib.GlobeControl;
-      if (!GlobeControl) {
-        throw new Error('GlobeControl is not supported by this version of MapLibre GL JS');
-      }
-      return new GlobeControl(props);
-    },
-    {
-      position: props.position
-    }
-  );
-
-  useEffect(() => {
-    applyReactStyle(ctrl._container, props.style);
-  }, [props.style]);
-
-  return null;
+  const {mapLib} = React.useContext(MapContext);
+  if (!mapLib.GlobeControl) {
+    throw new Error('GlobeControl is not supported by this version of MapLibre GL JS');
+  }
+  return React.createElement(Control<typeof mapLib.GlobeControl>, {
+    ...props,
+    type: mapLib.GlobeControl
+  });
 }
 
 export const GlobeControl = memo(_GlobeControl);
