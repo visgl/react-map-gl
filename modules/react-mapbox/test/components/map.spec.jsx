@@ -145,6 +145,8 @@ test('Map reconnects its children when an Activity reuses a map', async () => {
   while (Mapbox.savedMaps.length > 0) {
     Mapbox.savedMaps.pop().destroy();
   }
+});
+
 test('Map resets maxBounds to the Mapbox default when the prop is removed', async () => {
   const root = createRoot(document.createElement('div'));
   const mapRef = {current: null};
