@@ -416,15 +416,15 @@ Called when the user cancels a "box zoom" interaction, or when the bounding box 
 
 #### `onData`: (event: [MapStyleDataEvent](./types.md#mapstyledataevent) | [MapSourceDataEvent](./types.md#mapsourcedataevent)) => void {#ondata}
 
-Called when any map data loads or changes. See [MapDataEvent](https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapDataEvent/) for more information.
+Called when any map data loads or changes. See [MapStyleDataEvent](https://maplibre.org/maplibre-gl-js/docs/API/classes/MapStyleDataEvent/) and [MapSourceDataEvent](https://maplibre.org/maplibre-gl-js/docs/API/classes/MapSourceDataEvent/) for more information.
 
 #### `onStyleData`: (event: [MapStyleDataEvent](./types.md#mapstyledataevent)) => void {#onstyledata}
 
-Called when the map's style loads or changes. See [MapDataEvent](https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapDataEvent/) for more information.
+Called when the map's style loads or changes. See [MapStyleDataEvent](https://maplibre.org/maplibre-gl-js/docs/API/classes/MapStyleDataEvent/) for more information.
 
 #### `onSourceData`: (event: [MapSourceDataEvent](./types.md#mapsourcedataevent)) => void {#onsourcedata}
 
-Called when one of the map's sources loads or changes, including if a tile belonging to a source loads or changes. See [MapDataEvent](https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapDataEvent/) for more information.
+Called when one of the map's sources loads or changes, including if a tile belonging to a source loads or changes. See [MapSourceDataEvent](https://maplibre.org/maplibre-gl-js/docs/API/classes/MapSourceDataEvent/) for more information.
 
 ### Other options
 

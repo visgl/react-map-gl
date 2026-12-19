@@ -236,9 +236,13 @@ export default class Maplibre {
     // intoto the new container from the props.
     // Step 1: reparenting child nodes from old container to new container
     const oldContainer = map.getContainer();
-    oldContainer.querySelector('[mapboxgl-children]')?.remove();
+    // The old and new containers are the same node when effects re-run without
+    // the DOM being recreated (React StrictMode replay, Activity/bfcache
+    // restore) - moving childNodes[0] to the end of the same node would then
+    // loop forever, and the children are already in place.
     if (oldContainer !== container) {
       container.className = oldContainer.className;
+      oldContainer.querySelector('[mapboxgl-children]')?.remove();
       while (oldContainer.childNodes.length > 0) {
         container.appendChild(oldContainer.childNodes[0]);
       }
