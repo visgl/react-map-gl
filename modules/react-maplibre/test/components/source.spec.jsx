@@ -3,7 +3,7 @@ import {expect, test, vi} from 'vitest';
 import * as React from 'react';
 import {createRoot} from 'react-dom/client';
 import {act} from 'react-dom/test-utils';
-import {Map, Source} from '@vis.gl/react-maplibre';
+import {Map, Source, Layer} from '@vis.gl/react-maplibre';
 import {waitForMapLoad, waitForMapStyleLoad, actUntil} from '../utils/test-utils';
 
 test('Source/Layer', async () => {
@@ -23,12 +23,21 @@ test('Source/Layer', async () => {
   await act(() =>
     root.render(
       <Map ref={mapRef}>
-        <Source id="my-data" type="geojson" data={geoJSON} />
+        <Source id="my-data" type="geojson" data={geoJSON}>
+          <React.Fragment key="group">
+            <>
+              <Layer id="nested" type="circle" />
+            </>
+          </React.Fragment>
+        </Source>
       </Map>
     )
   );
   await waitForMapLoad(mapRef);
   expect(mapRef.current.getSource('my-data'), 'Source is added').toBeTruthy();
+  expect(mapRef.current.getLayer('nested')?.source, 'Layer in a fragment inherits source').toBe(
+    'my-data'
+  );
 
   const styleLoaded = waitForMapStyleLoad(mapRef);
   await act(() =>
