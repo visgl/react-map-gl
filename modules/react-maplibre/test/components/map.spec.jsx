@@ -177,6 +177,15 @@ test('Map removes terrain when the prop is removed', async () => {
   await act(() => root.render(<Map ref={mapRef} mapStyle={mapStyle} />));
   expect(map.getTerrain(), 'terrain is cleared when the prop is omitted').toBeFalsy();
 
+  // The prop is removed while its last value is still waiting for a source
+  await act(() => root.render(<Map ref={mapRef} mapStyle={mapStyle} terrain={terrain} />));
+  await act(() =>
+    root.render(<Map ref={mapRef} mapStyle={mapStyle} terrain={{source: 'not-loaded'}} />)
+  );
+  expect(map.getTerrain(), 'terrain is kept until the source is available').toEqual(terrain);
+  await act(() => root.render(<Map ref={mapRef} mapStyle={mapStyle} />));
+  expect(map.getTerrain(), 'previous terrain is cleared').toBeFalsy();
+
   // Terrain that is defined by the style is not affected by a missing prop
   const styleTerrain = {source: 'dem2', exaggeration: 1};
   await act(() =>

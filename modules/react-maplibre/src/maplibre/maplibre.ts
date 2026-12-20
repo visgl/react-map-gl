@@ -189,6 +189,7 @@ export default class Maplibre {
     projection?: ProjectionSpecification;
     terrain?: TerrainSpecification | null;
   } = {};
+  private _isTerrainFromProps: boolean = false;
 
   static savedMaps: Maplibre[] = [];
 
@@ -214,7 +215,7 @@ export default class Maplibre {
     const sizeChanged = this._updateSize(props);
     const viewStateChanged = this._updateViewState(props);
     this._updateStyle(props, oldProps);
-    this._updateStyleComponents(props, oldProps);
+    this._updateStyleComponents(props);
     this._updateHandlers(props, oldProps);
 
     // If 1) view state has changed to match props and
@@ -348,6 +349,7 @@ export default class Maplibre {
         projection: map.getProjection?.(),
         terrain: map.getTerrain()
       };
+      this._isTerrainFromProps = false;
       this._updateStyleComponents(this.props);
     });
     map.on('sourcedata', () => {
@@ -514,17 +516,11 @@ export default class Maplibre {
    * 1. They can not be applied right away. Certain conditions (style loaded, source loaded, etc.) must be met
    * 2. They can be overwritten by mapStyle
    */
-  private _updateStyleComponents(nextProps: MaplibreProps, oldProps?: MaplibreProps): void {
-    const {light, projection, sky} = nextProps;
-    let {terrain} = nextProps;
+  private _updateStyleComponents({light, projection, sky, terrain}: MaplibreProps): void {
     const map = this._map;
     const currProps = this._styleComponents;
-    if (
-      terrain === undefined &&
-      oldProps?.terrain &&
-      deepEqual(oldProps.terrain, currProps.terrain)
-    ) {
-      // The prop was removed. Only clear terrain that came from the prop, not from mapStyle.
+    if (terrain === undefined && this._isTerrainFromProps) {
+      // The prop was removed. Terrain that is defined by mapStyle is left alone.
       terrain = null;
     }
     // We can safely manipulate map style once it's loaded
@@ -549,6 +545,7 @@ export default class Maplibre {
       if (terrain !== undefined && !deepEqual(terrain, currProps.terrain)) {
         if (!terrain || map.getSource(terrain.source)) {
           currProps.terrain = terrain;
+          this._isTerrainFromProps = Boolean(terrain);
           map.setTerrain(terrain);
         }
       }
