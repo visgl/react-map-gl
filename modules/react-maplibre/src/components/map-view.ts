@@ -29,13 +29,14 @@ export function createMapView(map: MapRef): MapView {
     host: map,
     getViewState() {
       const center = map.getCenter();
+      const {top = 0, bottom = 0, left = 0, right = 0} = map.getPadding();
       const state: MapViewState = {
         longitude: center.lng,
         latitude: center.lat,
         zoom: map.getZoom(),
         bearing: map.getBearing(),
         pitch: map.getPitch(),
-        padding: map.getPadding()
+        padding: {top, bottom, left, right}
       };
       if (!lastState || !isSameCamera(lastState, state)) {
         lastState = state;
