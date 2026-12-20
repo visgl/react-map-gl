@@ -284,8 +284,7 @@ test('Map clears prop terrain after a style change and on a reused map', async (
   const styleA = {version: 8, sources: {dem}, layers: []};
   const styleB = {version: 8, sources: {dem}, layers: [{id: 'bg', type: 'background'}]};
   const terrain = {source: 'dem', exaggeration: 1.5};
-  const renderMap = props =>
-    act(() => root.render(<Map ref={mapRef} {...props} />));
+  const renderMap = props => act(() => root.render(<Map ref={mapRef} {...props} />));
 
   await renderMap({mapStyle: styleA, terrain});
   await waitForMapLoad(mapRef);
@@ -298,7 +297,9 @@ test('Map clears prop terrain after a style change and on a reused map', async (
   await act(() => sleep(300));
   expect(map.getTerrain(), 'removing the prop after a style change clears it').toBeFalsy();
 
-  await act(() => root.render(<Map key="first" reuseMaps ref={mapRef} mapStyle={styleA} terrain={terrain} />));
+  await act(() =>
+    root.render(<Map key="first" reuseMaps ref={mapRef} mapStyle={styleA} terrain={terrain} />)
+  );
   await waitForMapLoad(mapRef);
   const reused = mapRef.current.getMap();
   expect(reused.getTerrain(), 'terrain is set').toEqual(terrain);

@@ -237,7 +237,16 @@ test('Map clears prop terrain after a style change and on a reused map', async (
   const styleB = {version: 8, sources: {dem}, layers: [{id: 'bg', type: 'background'}]};
   const terrain = {source: 'dem', exaggeration: 1.5};
   const renderMap = props =>
-    act(() => root.render(<Map ref={mapRef} mapLib={import('mapbox-gl-v3')} mapboxAccessToken={MapboxAccessToken} {...props} />));
+    act(() =>
+      root.render(
+        <Map
+          ref={mapRef}
+          mapLib={import('mapbox-gl-v3')}
+          mapboxAccessToken={MapboxAccessToken}
+          {...props}
+        />
+      )
+    );
 
   await renderMap({mapStyle: styleA, terrain});
   await waitForMapLoad(mapRef);
@@ -250,12 +259,35 @@ test('Map clears prop terrain after a style change and on a reused map', async (
   await act(() => sleep(300));
   expect(map.getTerrain(), 'removing the prop after a style change clears it').toBeFalsy();
 
-  await act(() => root.render(<Map key="first" reuseMaps ref={mapRef} mapLib={import('mapbox-gl-v3')} mapboxAccessToken={MapboxAccessToken} mapStyle={styleA} terrain={terrain} />));
+  await act(() =>
+    root.render(
+      <Map
+        key="first"
+        reuseMaps
+        ref={mapRef}
+        mapLib={import('mapbox-gl-v3')}
+        mapboxAccessToken={MapboxAccessToken}
+        mapStyle={styleA}
+        terrain={terrain}
+      />
+    )
+  );
   await waitForMapLoad(mapRef);
   const reused = mapRef.current.getMap();
   expect(reused.getTerrain(), 'terrain is set').toEqual(terrain);
   await act(() => root.render(<div />));
-  await act(() => root.render(<Map key="second" reuseMaps ref={mapRef} mapLib={import('mapbox-gl-v3')} mapboxAccessToken={MapboxAccessToken} mapStyle={styleA} />));
+  await act(() =>
+    root.render(
+      <Map
+        key="second"
+        reuseMaps
+        ref={mapRef}
+        mapLib={import('mapbox-gl-v3')}
+        mapboxAccessToken={MapboxAccessToken}
+        mapStyle={styleA}
+      />
+    )
+  );
   await waitForMapLoad(mapRef);
   await act(() => sleep(300));
   expect(mapRef.current.getMap(), 'the map is reused').toBe(reused);
