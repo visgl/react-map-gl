@@ -1,7 +1,12 @@
 import * as React from 'react';
 import {useState, useRef, useEffect, useContext, useMemo, useImperativeHandle} from 'react';
 
-import {useMapViewState, type MapViewState} from '@vis.gl/react-fiber/context';
+import {
+  useMapView,
+  useMapViewState,
+  type MapView,
+  type MapViewState
+} from '@vis.gl/react-fiber/context';
 import {MountedMapsContext} from './use-map';
 import {createMapView, MapViewContext} from './map-view';
 import Maplibre, {MaplibreProps} from '../maplibre/maplibre';
@@ -36,19 +41,34 @@ export type MapProps = MapInitOptions &
     children?: any;
   };
 
+/** `MapView` host types of React Map GL's own maps, whose camera a nested `<Map>` doesn't follow. */
+const MAP_HOST_TYPES = ['maplibre', 'mapbox'];
+
 /**
- * Follows the camera of an enclosing view, such as deck.gl's `<Html behind>`, when the map has no
- * camera of its own. A `viewState`, `longitude` or `initialViewState` prop takes precedence.
+ * Follows the camera of an enclosing view from another library, such as deck.gl's
+ * `<Html behind>`, when the map has no camera of its own. A `viewState`, `longitude` or
+ * `initialViewState` prop takes precedence.
  */
-function withEnclosingCamera(props: MapProps, viewState: MapViewState | null): MapProps {
-  if (!viewState || props.viewState || props.initialViewState || props.longitude !== undefined) {
+function withEnclosingCamera(
+  props: MapProps,
+  view: MapView | null,
+  viewState: MapViewState | null
+): MapProps {
+  if (
+    !view ||
+    !viewState ||
+    MAP_HOST_TYPES.includes(view.hostType) ||
+    props.viewState ||
+    props.initialViewState ||
+    props.longitude !== undefined
+  ) {
     return props;
   }
   return {...props, viewState};
 }
 
 function _Map(inputProps: MapProps, ref: React.Ref<MapRef>) {
-  const props = withEnclosingCamera(inputProps, useMapViewState());
+  const props = withEnclosingCamera(inputProps, useMapView(), useMapViewState());
   const mountedMapsContext = useContext(MountedMapsContext);
   const [mapInstance, setMapInstance] = useState<Maplibre>(null);
   const containerRef = useRef();

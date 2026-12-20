@@ -1,0 +1,114 @@
+/* global document */
+import {expect, test} from 'vitest';
+import * as React from 'react';
+import {createRoot} from 'react-dom/client';
+import {act} from 'react-dom/test-utils';
+import {MapViewContext, useMapView} from '@vis.gl/react-fiber/context';
+import {Map} from '@vis.gl/react-maplibre';
+import {waitForMapLoad} from '../utils/test-utils';
+
+/** A view from another library, such as deck.gl's `<Html>`, whose camera the test moves. */
+function enclosingView(hostType, longitude) {
+  let viewState = {longitude, latitude: 40, zoom: 4, bearing: 0, pitch: 0};
+  const listeners = new Set();
+  return {
+    hostType,
+    host: {},
+    getViewState: () => viewState,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    moveTo(nextLongitude) {
+      viewState = {...viewState, longitude: nextLongitude};
+      listeners.forEach(listener => listener());
+    }
+  };
+}
+
+test('Map without camera props follows an enclosing view from another library', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const view = enclosingView('deck', -100);
+
+  await act(() =>
+    root.render(
+      <MapViewContext.Provider value={view}>
+        <Map ref={mapRef} />
+      </MapViewContext.Provider>
+    )
+  );
+  await waitForMapLoad(mapRef);
+  expect(mapRef.current.getCenter().lng, 'starts at the view').toBeCloseTo(-100);
+
+  await act(() => view.moveTo(-90));
+  expect(mapRef.current.getCenter().lng, 'follows the view').toBeCloseTo(-90);
+
+  await act(() => root.unmount());
+});
+
+test('Map keeps its own camera props and ignores an enclosing map', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const innerRef = {current: null};
+  const view = enclosingView('deck', -100);
+
+  await act(() =>
+    root.render(
+      <MapViewContext.Provider value={view}>
+        <Map ref={mapRef} initialViewState={{longitude: 10, latitude: 0, zoom: 2}} />
+      </MapViewContext.Provider>
+    )
+  );
+  await waitForMapLoad(mapRef);
+  await act(() => view.moveTo(-90));
+  expect(mapRef.current.getCenter().lng, 'initialViewState wins').toBeCloseTo(10);
+
+  await act(() =>
+    root.render(
+      <MapViewContext.Provider value={enclosingView('maplibre', -100)}>
+        <Map key="nested" ref={innerRef} />
+      </MapViewContext.Provider>
+    )
+  );
+  await waitForMapLoad(innerRef);
+  expect(innerRef.current.getCenter().lng, 'a nested map does not follow').toBeCloseTo(0);
+
+  await act(() => root.unmount());
+});
+
+test('Map shares itself in MapViewContext', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const seen = [];
+  function Reader() {
+    seen.push(useMapView());
+    return null;
+  }
+
+  await act(() =>
+    root.render(
+      <Map ref={mapRef} initialViewState={{longitude: -100, latitude: 40, zoom: 4}}>
+        <Reader />
+      </Map>
+    )
+  );
+  await waitForMapLoad(mapRef);
+  const view = seen.at(-1);
+  expect(view.hostType).toBe('maplibre');
+  expect(view.host).toBe(mapRef.current);
+
+  const first = view.getViewState();
+  expect(first.longitude).toBeCloseTo(-100);
+  expect(view.getViewState(), 'the same object until the camera moves').toBe(first);
+
+  let notified = 0;
+  const unsubscribe = view.subscribe(() => notified++);
+  await act(() => mapRef.current.jumpTo({center: [-90, 40]}));
+  expect(notified).toBeGreaterThan(0);
+  expect(view.getViewState().longitude).toBeCloseTo(-90);
+  unsubscribe();
+
+  expect(new Set(seen).size, 'the view stays the same while the camera moves').toBe(1);
+  await act(() => root.unmount());
+});
