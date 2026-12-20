@@ -31,7 +31,8 @@
     "README.md"
   ],
   "dependencies": {
-    "@maplibre/maplibre-gl-style-spec": "^19.2.1"
+    "@maplibre/maplibre-gl-style-spec": "^19.2.1",
+    "@vis.gl/react-fiber": "1.0.0-alpha.3"
   },
   "devDependencies": {
     "maplibre-gl": "^6.0.0"

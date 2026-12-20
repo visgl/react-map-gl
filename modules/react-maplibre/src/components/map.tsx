@@ -1,7 +1,14 @@
 import * as React from 'react';
 import {useState, useRef, useEffect, useContext, useMemo, useImperativeHandle} from 'react';
 
+import {
+  useMapView,
+  useMapViewState,
+  type MapView,
+  type MapViewState
+} from '@vis.gl/react-fiber/context';
 import {MountedMapsContext} from './use-map';
+import {createMapView, MapViewContext} from './map-view';
 import Maplibre, {MaplibreProps} from '../maplibre/maplibre';
 import createRef, {MapRef} from '../maplibre/create-ref';
 
@@ -34,7 +41,37 @@ export type MapProps = MapInitOptions &
     children?: any;
   };
 
-function _Map(props: MapProps, ref: React.Ref<MapRef>) {
+/** `MapView` host types of React Map GL's own maps, whose camera a nested `<Map>` doesn't follow. */
+const MAP_HOST_TYPES = ['maplibre', 'mapbox'];
+
+/** Props that give a map a camera of its own. */
+const CAMERA_PROPS = ['longitude', 'latitude', 'zoom', 'bearing', 'pitch', 'padding'] as const;
+
+/**
+ * Follows the camera of an enclosing view from another library, such as deck.gl's
+ * `<Html behind>`, when the map has no camera of its own. A `viewState`, `initialViewState`
+ * or camera prop, such as `zoom`, takes precedence.
+ */
+function withEnclosingCamera(
+  props: MapProps,
+  view: MapView | null,
+  viewState: MapViewState | null
+): MapProps {
+  if (
+    !view ||
+    !viewState ||
+    MAP_HOST_TYPES.includes(view.hostType) ||
+    props.viewState ||
+    props.initialViewState ||
+    CAMERA_PROPS.some(key => props[key] !== undefined)
+  ) {
+    return props;
+  }
+  return {...props, viewState};
+}
+
+function _Map(inputProps: MapProps, ref: React.Ref<MapRef>) {
+  const props = withEnclosingCamera(inputProps, useMapView(), useMapViewState());
   const mountedMapsContext = useContext(MountedMapsContext);
   const [mapInstance, setMapInstance] = useState<Maplibre>(null);
   const containerRef = useRef();
@@ -108,6 +145,12 @@ function _Map(props: MapProps, ref: React.Ref<MapRef>) {
 
   useImperativeHandle(ref, () => contextValue.map, [mapInstance]);
 
+  // Lets components from other renderers, such as a deck.gl map root, find this map
+  const mapView = useMemo(
+    () => (mapInstance ? createMapView(contextValue.map) : null),
+    [mapInstance]
+  );
+
   const style: CSSProperties = useMemo(
     () => ({
       position: 'relative',
@@ -126,9 +169,11 @@ function _Map(props: MapProps, ref: React.Ref<MapRef>) {
     <div id={props.id} ref={containerRef} style={style}>
       {mapInstance && (
         <MapContext.Provider value={contextValue}>
-          <div mapboxgl-children="" style={CHILD_CONTAINER_STYLE}>
-            {props.children}
-          </div>
+          <MapViewContext.Provider value={mapView}>
+            <div mapboxgl-children="" style={CHILD_CONTAINER_STYLE}>
+              {props.children}
+            </div>
+          </MapViewContext.Provider>
         </MapContext.Provider>
       )}
     </div>
