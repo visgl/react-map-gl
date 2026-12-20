@@ -502,7 +502,7 @@ export default class Maplibre {
         diff: styleDiffing
       };
       if ('localIdeographFontFamily' in nextProps) {
-        // @ts-ignore Mapbox specific prop
+        // localIdeographFontFamily is a MapLibre StyleOptions field; TS 4.9+ in-narrowing makes this type-safe
         options.localIdeographFontFamily = nextProps.localIdeographFontFamily;
       }
       this._map.setStyle(normalizeStyle(mapStyle), options);
@@ -576,6 +576,10 @@ export default class Maplibre {
       return;
     }
     e.viewState = this._propsedCameraUpdate || transformToViewState(getTransformLike(this._map));
+    if (e.type === 'moveend') {
+      // Apply controlled props that were deferred while the camera was moving.
+      this._updateViewState(this.props);
+    }
     // @ts-ignore
     const cb = this.props[cameraEvents[e.type]];
     if (cb) {
