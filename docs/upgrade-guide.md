@@ -1,5 +1,11 @@
 # Upgrade Guide
 
+## Upgrading to v8.2
+
+- Removing the `maxBounds` prop, or setting it to `null`, now removes the bounds. Before, the map kept whole-world bounds, which made `setMaxBounds` throw on MapLibre 5 and on MapLibre 6 before 6.19 ([#2636](https://github.com/visgl/react-map-gl/pull/2636)).
+- MapLibre only: removing `minZoom`, `maxZoom`, `minPitch` or `maxPitch`, or setting it to `null`, resets it to MapLibre's default. That is `-2` for `minZoom` and `60` for `maxPitch`, where react-map-gl used to reset them to `0` and `85`. Set the prop to keep a limit ([#2612](https://github.com/visgl/react-map-gl/pull/2612)).
+- A GeoJSON `Source` calls `setData` only when `data` changes. Changing another prop, such as `tolerance`, no longer sends `data` to the map again, and logs a warning, because the map reads those options only when it adds the source. To change one, give the `Source` a new `key` ([#2622](https://github.com/visgl/react-map-gl/pull/2622)).
+
 ## Upgrading to v8.0
 
 - All imports from `react-map-gl` should be replaced with one of the following endpoints:
