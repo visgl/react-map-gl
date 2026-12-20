@@ -1,7 +1,7 @@
 
 # Introduction
 
-> These docs are for v8.0. For v7, see [here](https://github.com/visgl/react-map-gl/tree/7.1-release/docs).
+> These docs are for v8.2. For v7, see [here](https://github.com/visgl/react-map-gl/tree/7.1-release/docs).
 
 react-map-gl is a suite of [React](https://react.dev/) components for
 [mapbox-gl](https://www.npmjs.com/package/mapbox-gl), [maplibre-gl](https://www.npmjs.com/package/maplibre-gl) or compatible libraries.
