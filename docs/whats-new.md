@@ -9,6 +9,7 @@ Release date: TBD
 - A controlled MapLibre map ends a wheel zoom at the zoom that `onMove` reported, so layers with a zoom threshold at that level switch as expected ([#2627](https://github.com/visgl/react-map-gl/pull/2627)).
 - With `reuseMaps`, a map reused into the same container no longer freezes the page ([#2616](https://github.com/visgl/react-map-gl/pull/2616)).
 - The Mapbox `Popup` moves when only its `anchor` changes ([#2638](https://github.com/visgl/react-map-gl/pull/2638)).
+- A `Layer` inside a React fragment under a `Source` gets the source's ID, so layers can be grouped or mapped from a list in a fragment ([#2645](https://github.com/visgl/react-map-gl/pull/2645)).
 
 This release changes what happens when some props are removed or changed. See the [upgrade guide](./upgrade-guide.md#upgrading-to-v82).
 
