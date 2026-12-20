@@ -27,9 +27,6 @@
     "metrics": "ocular-metrics",
     "update-release-branch": "scripts/update-release-branch.sh"
   },
-  "resolutions": {
-    "@vis.gl/react-fiber": "portal:../react-fiber"
-  },
   "devDependencies": {
     "@types/geojson": "^7946.0.8",
     "@types/node": "^22.12.0",

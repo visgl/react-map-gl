@@ -1981,9 +1981,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@vis.gl/react-fiber@portal:../react-fiber::locator=react-map-gl-monorepo%40workspace%3A.":
-  version: 0.0.0-use.local
-  resolution: "@vis.gl/react-fiber@portal:../react-fiber::locator=react-map-gl-monorepo%40workspace%3A."
+"@vis.gl/react-fiber@npm:1.0.0-alpha.2":
+  version: 1.0.0-alpha.2
+  resolution: "@vis.gl/react-fiber@npm:1.0.0-alpha.2"
   dependencies:
     client-only: "npm:^0.0.1"
     its-fine: "npm:^2.0.0"
@@ -1994,18 +1994,22 @@ __metadata:
   dependenciesMeta:
     esbuild:
       built: true
+  checksum: 10c0/7311c2c4b290f31b18134a497d3d4849ab9ee87564dc7d5f319b3822b2505d77d5514dc2ac8533f0db259dc93e4b86f4b2b7aaf774da50b400dd054777dd9624
   languageName: node
-  linkType: soft
+  linkType: hard
 
 "@vis.gl/react-mapbox@npm:8.1.0-alpha.2, @vis.gl/react-mapbox@workspace:modules/react-mapbox":
   version: 0.0.0-use.local
   resolution: "@vis.gl/react-mapbox@workspace:modules/react-mapbox"
   dependencies:
+    "@types/react": "npm:^19.2.0"
+    "@types/react-dom": "npm:^19.2.3"
+    "@vis.gl/react-fiber": "npm:1.0.0-alpha.2"
     mapbox-gl: "npm:^3.9.0"
   peerDependencies:
     mapbox-gl: ">=3.5.0"
-    react: ">=16.3.0"
-    react-dom: ">=16.3.0"
+    react: ^19.2.0
+    react-dom: ^19.2.0
   peerDependenciesMeta:
     mapbox-gl:
       optional: true
@@ -2019,7 +2023,7 @@ __metadata:
     "@maplibre/maplibre-gl-style-spec": "npm:^19.2.1"
     "@types/react": "npm:^19.2.0"
     "@types/react-dom": "npm:^19.2.3"
-    "@vis.gl/react-fiber": "npm:0.0.0"
+    "@vis.gl/react-fiber": "npm:1.0.0-alpha.2"
     maplibre-gl: "npm:^6.0.0"
   peerDependencies:
     maplibre-gl: ">=4.0.0"
@@ -6508,6 +6512,7 @@ __metadata:
   resolution: "react-map-gl@workspace:modules/main"
   dependencies:
     "@types/mapbox-gl": "npm:3.4.0"
+    "@vis.gl/react-fiber": "npm:1.0.0-alpha.2"
     "@vis.gl/react-mapbox": "npm:8.1.0-alpha.2"
     "@vis.gl/react-maplibre": "npm:8.1.0-alpha.2"
     mapbox-gl: "npm:1.13.0"

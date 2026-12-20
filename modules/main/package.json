@@ -52,6 +52,7 @@
     "README.md"
   ],
   "dependencies": {
+    "@vis.gl/react-fiber": "1.0.0-alpha.2",
     "@vis.gl/react-mapbox": "8.1.0-alpha.2",
     "@vis.gl/react-maplibre": "8.1.0-alpha.2"
   },

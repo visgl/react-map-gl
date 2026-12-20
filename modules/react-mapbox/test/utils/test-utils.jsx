@@ -47,12 +47,16 @@ export async function waitForMapLoad(mapRef) {
 export function waitForMapStyleLoad(mapRef) {
   const map = mapRef.current.getMap();
   return new Promise(resolve => {
-    const onStyleData = () => {
+    // A GeoJSON source can finish loading after the last styledata event.
+    const checkLoaded = () => {
       if (map.isStyleLoaded()) {
-        map.off('styledata', onStyleData);
+        map.off('data', checkLoaded);
         setTimeout(resolve, 0);
       }
     };
-    map.on('styledata', onStyleData);
+    map.once('styledata', () => {
+      map.on('data', checkLoaded);
+      checkLoaded();
+    });
   });
 }

@@ -1,7 +1,7 @@
 import * as React from 'react';
-import {useImperativeHandle, useRef, useEffect, forwardRef, memo} from 'react';
-import {applyReactStyle} from '../utils/apply-react-style';
-import {useControl} from './use-control';
+import {useImperativeHandle, useRef, useLayoutEffect, memo} from 'react';
+import {Control} from './control';
+import {MapContext} from './map';
 
 import type {
   ControlPosition,
@@ -11,6 +11,8 @@ import type {
 import type {GeolocateEvent, GeolocateResultEvent, GeolocateErrorEvent} from '../types/events';
 
 export type GeolocateControlProps = GeolocateControlOptions & {
+  /** Access the native control. */
+  ref?: React.Ref<GeolocateControlInstance>;
   /** Placement of the control relative to the map. */
   position?: ControlPosition;
   /** CSS style override, applied to the control's container */
@@ -29,53 +31,46 @@ export type GeolocateControlProps = GeolocateControlOptions & {
   onTrackUserLocationEnd?: (e: GeolocateEvent) => void;
 };
 
-function _GeolocateControl(props: GeolocateControlProps, ref: React.Ref<GeolocateControlInstance>) {
-  const thisRef = useRef({props});
-
-  const ctrl = useControl(
-    ({mapLib}) => {
-      const gc = new mapLib.GeolocateControl(props);
-
-      // Hack: fix GeolocateControl reuse
-      // When using React strict mode, the component is mounted twice.
-      // GeolocateControl's UI creation is asynchronous. Removing and adding it back causes the UI to be initialized twice.
-      const setupUI = gc._setupUI.bind(gc);
-      gc._setupUI = args => {
-        if (!gc._container.hasChildNodes()) {
-          setupUI(args);
-        }
-      };
-
-      gc.on('geolocate', e => {
-        thisRef.current.props.onGeolocate?.(e as GeolocateResultEvent);
-      });
-      gc.on('error', e => {
-        thisRef.current.props.onError?.(e as GeolocateErrorEvent);
-      });
-      gc.on('outofmaxbounds', e => {
-        thisRef.current.props.onOutOfMaxBounds?.(e as GeolocateResultEvent);
-      });
-      gc.on('trackuserlocationstart', e => {
-        thisRef.current.props.onTrackUserLocationStart?.(e as GeolocateEvent);
-      });
-      gc.on('trackuserlocationend', e => {
-        thisRef.current.props.onTrackUserLocationEnd?.(e as GeolocateEvent);
-      });
-
-      return gc;
-    },
-    {position: props.position}
-  );
-
-  thisRef.current.props = props;
-
-  useImperativeHandle(ref, () => ctrl, []);
-
-  useEffect(() => {
-    applyReactStyle(ctrl._container, props.style);
-  }, [props.style]);
-
-  return null;
+function _GeolocateControl(props: GeolocateControlProps) {
+  const {mapLib} = React.useContext(MapContext);
+  const {
+    ref,
+    onGeolocate,
+    onError,
+    onOutOfMaxBounds,
+    onTrackUserLocationStart,
+    onTrackUserLocationEnd,
+    ...options
+  } = props;
+  const native = useRef<GeolocateControlInstance>(null);
+  useLayoutEffect(() => {
+    const control = native.current;
+    const listeners = {
+      geolocate: (e: unknown) => onGeolocate?.(e as GeolocateResultEvent),
+      error: (e: unknown) => onError?.(e as GeolocateErrorEvent),
+      outofmaxbounds: (e: unknown) => onOutOfMaxBounds?.(e as GeolocateResultEvent),
+      trackuserlocationstart: (e: unknown) => onTrackUserLocationStart?.(e as GeolocateEvent),
+      trackuserlocationend: (e: unknown) => onTrackUserLocationEnd?.(e as GeolocateEvent)
+    };
+    const events = Object.keys(listeners) as (keyof typeof listeners)[];
+    for (const event of events) control.on(event, listeners[event]);
+    return () => {
+      for (const event of events) control.off(event, listeners[event]);
+    };
+  }, [
+    mapLib,
+    onGeolocate,
+    onError,
+    onOutOfMaxBounds,
+    onTrackUserLocationStart,
+    onTrackUserLocationEnd
+  ]);
+  useImperativeHandle(ref, () => native.current, [mapLib]);
+  return React.createElement(Control<typeof mapLib.GeolocateControl>, {
+    ...options,
+    type: mapLib.GeolocateControl,
+    ref: native
+  });
 }
 
-export const GeolocateControl = memo(forwardRef(_GeolocateControl));
+export const GeolocateControl = memo(_GeolocateControl);

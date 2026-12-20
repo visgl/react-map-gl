@@ -1,12 +1,14 @@
 import * as React from 'react';
 import {useState, useRef, useEffect, useContext, useMemo, useImperativeHandle} from 'react';
 
+import {Dom, FiberProvider} from '@vis.gl/react-fiber';
+import {useMapViewContext} from '@vis.gl/react-fiber/context';
+import {MapChildren} from '../reconciler/map-children';
 import {MountedMapsContext} from './use-map';
 import Mapbox, {MapboxProps} from '../mapbox/mapbox';
 import createRef, {MapRef} from '../mapbox/create-ref';
 
 import type {CSSProperties} from 'react';
-import useIsomorphicLayoutEffect from '../utils/use-isomorphic-layout-effect';
 import setGlobals, {GlobalSettings} from '../utils/set-globals';
 import type {MapLib, MapOptions} from '../types/lib';
 
@@ -31,13 +33,15 @@ export type MapProps = MapInitOptions &
     id?: string;
     /** Map container CSS style */
     style?: CSSProperties;
-    children?: any;
+    children?: React.ReactNode;
   };
 
-function _Map(props: MapProps, ref: React.Ref<MapRef>) {
+function _Map(input: MapProps, ref: React.Ref<MapRef>) {
+  const parent = useMapViewContext();
+  const props = parent ? {interactive: false, ...parent.viewState, ...input} : input;
   const mountedMapsContext = useContext(MountedMapsContext);
   const [mapInstance, setMapInstance] = useState<Mapbox>(null);
-  const containerRef = useRef();
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const {current: contextValue} = useRef<MapContextValue>({mapLib: null, map: null});
 
@@ -98,12 +102,6 @@ function _Map(props: MapProps, ref: React.Ref<MapRef>) {
     };
   }, []);
 
-  useIsomorphicLayoutEffect(() => {
-    if (mapInstance) {
-      mapInstance.setProps(props);
-    }
-  });
-
   useImperativeHandle(ref, () => contextValue.map, [mapInstance]);
 
   const style: CSSProperties = useMemo(
@@ -116,21 +114,23 @@ function _Map(props: MapProps, ref: React.Ref<MapRef>) {
     [props.style]
   );
 
-  const CHILD_CONTAINER_STYLE = {
-    height: '100%'
-  };
-
   return (
     <div id={props.id} ref={containerRef} style={style}>
       {mapInstance && (
         <MapContext.Provider value={contextValue}>
-          <div mapboxgl-children="" style={CHILD_CONTAINER_STYLE}>
-            {props.children}
-          </div>
+          <FiberProvider>
+            <MapChildren mapInstance={mapInstance} mapProps={props} />
+          </FiberProvider>
         </MapContext.Provider>
       )}
     </div>
   );
 }
 
-export const Map = React.forwardRef(_Map);
+const MapImpl = React.forwardRef(_Map);
+
+export const Map = React.forwardRef<MapRef, MapProps>((props, ref) => (
+  <Dom behind>
+    <MapImpl {...props} ref={ref} />
+  </Dom>
+));

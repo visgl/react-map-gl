@@ -9,8 +9,9 @@ export {FullscreenControl} from './components/fullscreen-control';
 export {GeolocateControl} from './components/geolocate-control';
 export {NavigationControl} from './components/navigation-control';
 export {ScaleControl} from './components/scale-control';
-export {Source} from './components/source';
-export {Layer} from './components/layer';
+export {Source, type SourceProps} from './components/source';
+export {Layer, CustomLayer, type LayerProps, type CustomLayerProps} from './components/layer';
+export {Control, type ControlProps} from './components/control';
 export {useControl} from './components/use-control';
 export {MapProvider, useMap} from './components/use-map';
 
@@ -23,11 +24,11 @@ export type {FullscreenControlProps} from './components/fullscreen-control';
 export type {GeolocateControlProps} from './components/geolocate-control';
 export type {NavigationControlProps} from './components/navigation-control';
 export type {ScaleControlProps} from './components/scale-control';
-export type {SourceProps} from './components/source';
-export type {LayerProps} from './components/layer';
 
 // Types
 export * from './types/common';
 export * from './types/events';
 export * from './types/lib';
 export * from './types/style-spec';
+export {Dom as Html} from '@vis.gl/react-fiber';
+export type {MapboxControlProps} from './reconciler/renderer';

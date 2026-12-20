@@ -1,5 +1,6 @@
 /* global document */
 import * as React from 'react';
+import {Dom} from '@vis.gl/react-fiber';
 import {createPortal} from 'react-dom';
 import {useImperativeHandle, useEffect, useMemo, useRef, useContext, forwardRef, memo} from 'react';
 import {applyReactStyle} from '../utils/apply-react-style';
@@ -29,7 +30,7 @@ export type MarkerProps = MarkerOptions & {
 };
 
 /* eslint-disable complexity,max-statements */
-export const Marker = memo(
+const MarkerImpl = memo(
   forwardRef((props: MarkerProps, ref: React.Ref<MarkerInstance>) => {
     const {map, mapLib} = useContext(MapContext);
     const thisRef = useRef({props});
@@ -134,4 +135,8 @@ export const Marker = memo(
     thisRef.current.props = props;
     return createPortal(props.children, marker.getElement());
   })
+);
+
+export const Marker = forwardRef<MarkerInstance, MarkerProps>((props, ref) =>
+  React.createElement(Dom, null, React.createElement(MarkerImpl, {...props, ref}))
 );

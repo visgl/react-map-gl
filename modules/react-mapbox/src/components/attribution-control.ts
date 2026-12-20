@@ -1,11 +1,17 @@
 import * as React from 'react';
-import {useEffect, memo} from 'react';
-import {applyReactStyle} from '../utils/apply-react-style';
-import {useControl} from './use-control';
+import {memo} from 'react';
+import {Control} from './control';
+import {MapContext} from './map';
 
-import type {ControlPosition, AttributionControlOptions} from '../types/lib';
+import type {
+  ControlPosition,
+  AttributionControlInstance,
+  AttributionControlOptions
+} from '../types/lib';
 
 export type AttributionControlProps = AttributionControlOptions & {
+  /** Access the native control. */
+  ref?: React.Ref<AttributionControlInstance>;
   /** Placement of the control relative to the map. */
   position?: ControlPosition;
   /** CSS style override, applied to the control's container */
@@ -13,15 +19,11 @@ export type AttributionControlProps = AttributionControlOptions & {
 };
 
 function _AttributionControl(props: AttributionControlProps) {
-  const ctrl = useControl(({mapLib}) => new mapLib.AttributionControl(props), {
-    position: props.position
+  const {mapLib} = React.useContext(MapContext);
+  return React.createElement(Control<typeof mapLib.AttributionControl>, {
+    ...props,
+    type: mapLib.AttributionControl
   });
-
-  useEffect(() => {
-    applyReactStyle(ctrl._container, props.style);
-  }, [props.style]);
-
-  return null;
 }
 
 export const AttributionControl = memo(_AttributionControl);
