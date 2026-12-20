@@ -277,6 +277,41 @@ test('Map removes terrain when the prop is removed', async () => {
   await act(() => root.unmount());
 });
 
+test('Map clears prop terrain after a style change and on a reused map', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const dem = {type: 'raster-dem', tiles: [EMPTY_IMAGE], tileSize: 256};
+  const styleA = {version: 8, sources: {dem}, layers: []};
+  const styleB = {version: 8, sources: {dem}, layers: [{id: 'bg', type: 'background'}]};
+  const terrain = {source: 'dem', exaggeration: 1.5};
+  const renderMap = props =>
+    act(() => root.render(<Map ref={mapRef} {...props} />));
+
+  await renderMap({mapStyle: styleA, terrain});
+  await waitForMapLoad(mapRef);
+  const map = mapRef.current.getMap();
+
+  await renderMap({mapStyle: styleB, terrain});
+  await act(() => sleep(300));
+  expect(map.getTerrain(), 'terrain is applied again after the style change').toEqual(terrain);
+  await renderMap({mapStyle: styleB});
+  await act(() => sleep(300));
+  expect(map.getTerrain(), 'removing the prop after a style change clears it').toBeFalsy();
+
+  await act(() => root.render(<Map key="first" reuseMaps ref={mapRef} mapStyle={styleA} terrain={terrain} />));
+  await waitForMapLoad(mapRef);
+  const reused = mapRef.current.getMap();
+  expect(reused.getTerrain(), 'terrain is set').toEqual(terrain);
+  await act(() => root.render(<div />));
+  await act(() => root.render(<Map key="second" reuseMaps ref={mapRef} mapStyle={styleA} />));
+  await waitForMapLoad(mapRef);
+  await act(() => sleep(300));
+  expect(mapRef.current.getMap(), 'the map is reused').toBe(reused);
+  expect(reused.getTerrain(), 'a reused map does not keep the previous terrain').toBeFalsy();
+
+  await act(() => root.unmount());
+});
+
 test('Map resets camera constraints when reusing a map', async () => {
   const firstRoot = createRoot(document.createElement('div'));
   const firstMapRef = {current: null};
