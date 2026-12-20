@@ -55,9 +55,11 @@ export type MapboxProps = Partial<ViewState> &
     gl?: WebGLRenderingContext;
 
     /** For external controller to override the camera state */
-    viewState?: ViewState & {
-      width: number;
-      height: number;
+    viewState?: Omit<ViewState, 'padding'> & {
+      padding?: ViewState['padding'];
+      /** If given, the map resizes when its canvas does not match. */
+      width?: number;
+      height?: number;
     };
 
     // Styling
@@ -414,7 +416,10 @@ export default class Mapbox {
     const {viewState} = nextProps;
     if (viewState) {
       const map = this._map;
-      if (viewState.width !== map.transform.width || viewState.height !== map.transform.height) {
+      if (
+        (viewState.width !== undefined && viewState.width !== map.transform.width) ||
+        (viewState.height !== undefined && viewState.height !== map.transform.height)
+      ) {
         map.resize();
         return true;
       }

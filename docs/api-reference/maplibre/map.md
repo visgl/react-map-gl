@@ -511,6 +511,30 @@ The number of web workers instantiated on a page with maplibre-gl maps.
 Provides an interface for loading maplibre-gl's WebWorker bundle from a self-hosted URL. MapLibre GL JS v6 applications that use a bundler must configure the worker before rendering a map. Follow MapLibre's [installation instructions](https://maplibre.org/maplibre-gl-js/docs/#installation) to generate the appropriate worker URL for your bundler.
 
 
+## Using with deck.gl
+
+`Map` shares itself, and reads an enclosing view, through `MapViewContext` from [`@vis.gl/react-fiber/context`](https://github.com/visgl/react-fiber/blob/master/docs/map-view-context.md). With deck.gl 10, neither side needs the other's state passed in.
+
+- A deck.gl map root inside `Map` finds the map, so it needs no `map` prop:
+
+  ```tsx
+  import {DeckGL} from '@deck.gl/react/maplibre';
+
+  <Map mapStyle={MAP_STYLE} initialViewState={INITIAL_VIEW_STATE}>
+    <DeckGL layers={layers} />
+  </Map>
+  ```
+
+- A `Map` with no camera props inside deck.gl's `<Html behind>` follows the deck.gl view's camera, so it needs no view state props. Set `interactive={false}`, so deck.gl's controller alone moves the camera:
+
+  ```tsx
+  <Html behind viewId="minimap">
+    <Map mapStyle={MAP_STYLE} interactive={false} />
+  </Html>
+  ```
+
+  [`initialViewState`](#initialviewstate) or the camera props, such as [`longitude`](#longitude), turn this off. A `Map` nested in another `Map` doesn't follow it.
+
 ## Methods
 
 Imperative methods are accessible via a [React ref](https://reactjs.org/docs/refs-and-the-dom.html#creating-refs) or the [useMap](./use-map.md) hook.
