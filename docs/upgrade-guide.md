@@ -2,10 +2,27 @@
 
 ## Upgrading to v8.2
 
-- Removing the `maxBounds` prop, or setting it to `null`, now removes the bounds. Before, the map kept whole-world bounds, which made `setMaxBounds` throw on MapLibre 5 and on MapLibre 6 before 6.19 ([#2636](https://github.com/visgl/react-map-gl/pull/2636)).
-- MapLibre only: removing `minZoom`, `maxZoom`, `minPitch` or `maxPitch`, or setting it to `null`, resets it to MapLibre's default. That is `-2` for `minZoom` and `60` for `maxPitch`, where react-map-gl used to reset them to `0` and `85`. Set the prop to keep a limit ([#2612](https://github.com/visgl/react-map-gl/pull/2612)).
-- Removing the `terrain` prop now removes the terrain it set. Before, the terrain stayed unless the prop was set to `null`, or to `undefined` on Mapbox. Terrain from `mapStyle` is kept while the map never sets the prop, but removing a `terrain` prop that replaced it leaves no terrain ([#2644](https://github.com/visgl/react-map-gl/pull/2644)).
-- A GeoJSON `Source` calls `setData` only when `data` changes. Changing another prop, such as `tolerance`, no longer sends `data` to the map again, and logs a warning, because the map reads those options only when it adds the source. To change one, give the `Source` a new `key` ([#2622](https://github.com/visgl/react-map-gl/pull/2622)).
+- A GeoJSON `Source` sends `data` to the map only when `data` changes. This applies if you change another option of a mounted GeoJSON `Source`, such as `tolerance`, `buffer` or `maxzoom`. The map reads these options only when it adds the source, so give the `Source` a `key` that changes with the option ([#2622](https://github.com/visgl/react-map-gl/pull/2622)):
+
+  ```tsx
+  // Before
+  <Source id="points" type="geojson" data={data} tolerance={tolerance} />
+  // After
+  <Source key={tolerance} id="points" type="geojson" data={data} tolerance={tolerance} />
+  ```
+
+### MapLibre
+
+#### Camera limits reset to MapLibre's defaults
+
+This applies if you remove `minZoom`, `maxZoom`, `minPitch` or `maxPitch` from a `Map`, or set one to `null`. The limit now goes back to MapLibre's default, such as `-2` for `minZoom` and `60` for `maxPitch`, instead of `0` and `85`. Pass the value you want instead of removing the prop ([#2612](https://github.com/visgl/react-map-gl/pull/2612)):
+
+```tsx
+// Before
+<Map minZoom={locked ? 5 : undefined} />
+// After
+<Map minZoom={locked ? 5 : 0} />
+```
 
 ## Upgrading to v8.0
 
