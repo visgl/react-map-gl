@@ -1,6 +1,7 @@
 import * as React from 'react';
 import {useState, useRef, useEffect, useContext, useMemo, useImperativeHandle} from 'react';
 
+import {useMapViewState, type MapViewState} from '@vis.gl/react-fiber/context';
 import {MountedMapsContext} from './use-map';
 import Maplibre, {MaplibreProps} from '../maplibre/maplibre';
 import createRef, {MapRef} from '../maplibre/create-ref';
@@ -34,7 +35,19 @@ export type MapProps = MapInitOptions &
     children?: any;
   };
 
-function _Map(props: MapProps, ref: React.Ref<MapRef>) {
+/**
+ * Follows the camera of an enclosing view, such as deck.gl's `<Html behind>`, when the map has no
+ * camera of its own. A `viewState`, `longitude` or `initialViewState` prop takes precedence.
+ */
+function withEnclosingCamera(props: MapProps, viewState: MapViewState | null): MapProps {
+  if (!viewState || props.viewState || props.initialViewState || props.longitude !== undefined) {
+    return props;
+  }
+  return {...props, viewState};
+}
+
+function _Map(inputProps: MapProps, ref: React.Ref<MapRef>) {
+  const props = withEnclosingCamera(inputProps, useMapViewState());
   const mountedMapsContext = useContext(MountedMapsContext);
   const [mapInstance, setMapInstance] = useState<Maplibre>(null);
   const containerRef = useRef();
