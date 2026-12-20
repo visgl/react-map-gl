@@ -3,6 +3,7 @@ import {useState, useRef, useEffect, useContext, useMemo, useImperativeHandle} f
 
 import {useMapViewState, type MapViewState} from '@vis.gl/react-fiber/context';
 import {MountedMapsContext} from './use-map';
+import {createMapView, MapViewContext} from './map-view';
 import Maplibre, {MaplibreProps} from '../maplibre/maplibre';
 import createRef, {MapRef} from '../maplibre/create-ref';
 
@@ -121,6 +122,12 @@ function _Map(inputProps: MapProps, ref: React.Ref<MapRef>) {
 
   useImperativeHandle(ref, () => contextValue.map, [mapInstance]);
 
+  // Lets components from other renderers, such as a deck.gl map root, find this map
+  const mapView = useMemo(
+    () => (mapInstance ? createMapView(contextValue.map) : null),
+    [mapInstance]
+  );
+
   const style: CSSProperties = useMemo(
     () => ({
       position: 'relative',
@@ -139,9 +146,11 @@ function _Map(inputProps: MapProps, ref: React.Ref<MapRef>) {
     <div id={props.id} ref={containerRef} style={style}>
       {mapInstance && (
         <MapContext.Provider value={contextValue}>
-          <div mapboxgl-children="" style={CHILD_CONTAINER_STYLE}>
-            {props.children}
-          </div>
+          <MapViewContext.Provider value={mapView}>
+            <div mapboxgl-children="" style={CHILD_CONTAINER_STYLE}>
+              {props.children}
+            </div>
+          </MapViewContext.Provider>
         </MapContext.Provider>
       )}
     </div>
