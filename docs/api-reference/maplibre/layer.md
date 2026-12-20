@@ -66,6 +66,28 @@ Note that layers are added by the order that they mount. They are *NOT* reordere
 `source` is required by some layer types in the Mapbox style specification. If `<Layer>` is used as the immediate child of a [Source](./source.md) component, this prop will be overwritten by the id of the parent source. If the `<Layer/>` component is not an immediate descendant of `<Source/>`, e.g wrapped inside a helper component, source property needs to be provided same as the id of the `<Source/>` component for the `<Layer/>` component to show.
 
 
+### Paint transitions
+
+For a [transitionable paint property](https://maplibre.org/maplibre-style-spec/layers/#line-width), put its `*-transition` options in the layer's `paint` object. For example, when the `width` prop changes, MapLibre transitions the line to the new width:
+
+```tsx
+function RouteLayer({width}: {width: number}) {
+  return (
+    <Layer
+      id="route"
+      type="line"
+      source="route-data"
+      paint={{
+        'line-width-transition': {duration: 300, delay: 0},
+        'line-width': width
+      }}
+    />
+  );
+}
+```
+
+This example assumes a source with the ID `route-data` already exists. `duration` and `delay` are in milliseconds. If a property has no transition options of its own, MapLibre uses the [style's top-level transition](https://maplibre.org/maplibre-style-spec/transition/), which can be set in `mapStyle`. This controls layer paint, not camera movement.
+
 ## Source
 
 [layer.ts](https://github.com/visgl/react-map-gl/tree/8.0-release/modules/react-maplibre/src/components/layer.ts)
