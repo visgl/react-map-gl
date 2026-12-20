@@ -4,15 +4,7 @@ import {act} from 'react';
 import {createRoot} from 'react-dom/client';
 import {expect, test, vi} from 'vitest';
 import {MapViewContext, useMapViewContext} from '@vis.gl/react-fiber/context';
-import {
-  Map,
-  BackgroundLayer,
-  CircleLayer,
-  GeoJSONSource,
-  Html,
-  useMap,
-  type MapRef
-} from '@vis.gl/react-maplibre';
+import {Map, Layer, Source, Html, useMap, type MapRef} from '@vis.gl/react-maplibre';
 import Maplibre from '../../src/maplibre/maplibre';
 import {waitForMapLoad} from '../utils/test-utils';
 
@@ -25,7 +17,7 @@ test('Nested layers inherit a generated source across components and keyed moves
     return (
       <>
         {ids.map(id => (
-          <CircleLayer key={id} id={id} />
+          <Layer type="circle" key={id} id={id} />
         ))}
       </>
     );
@@ -34,9 +26,9 @@ test('Nested layers inherit a generated source across components and keyed moves
     act(() =>
       root.render(
         <Map ref={ref}>
-          <GeoJSONSource data={point}>
+          <Source type="geojson" data={point}>
             <Points ids={ids} />
-          </GeoJSONSource>
+          </Source>
         </Map>
       )
     );
@@ -143,8 +135,8 @@ test('Explicit layer anchors work in either sibling order and can be cleared', a
     act(() =>
       root.render(
         <Map ref={ref}>
-          <BackgroundLayer id="first" />
-          <BackgroundLayer id="last" beforeId={beforeId} />
+          <Layer type="background" id="first" />
+          <Layer type="background" id="last" beforeId={beforeId} />
         </Map>
       )
     );
@@ -164,9 +156,9 @@ test('Moving a layer to a replacement source preserves its explicit ID', async (
     act(() =>
       root.render(
         <Map ref={ref}>
-          <GeoJSONSource id={id} data={point}>
-            <CircleLayer id="points" />
-          </GeoJSONSource>
+          <Source type="geojson" id={id} data={point}>
+            <Layer type="circle" id="points" />
+          </Source>
         </Map>
       )
     );
@@ -197,7 +189,7 @@ test('Map settings commit before children and only when Map renders', async () =
     return (
       <>
         <maplibreControl control={control} />
-        {visible && <BackgroundLayer id="child" />}
+        {visible && <Layer type="background" id="child" />}
       </>
     );
   }

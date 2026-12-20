@@ -7,7 +7,6 @@ import {
   Map,
   Control,
   CustomLayer,
-  BackgroundLayer,
   Layer,
   ScaleControl,
   GeolocateControl,
@@ -103,7 +102,7 @@ test('CustomLayer resolves IDs, updates in place, reorders and replaces a class 
     act(() =>
       root.render(
         <Map ref={map}>
-          <BackgroundLayer id="base" />
+          <Layer type="background" id="base" />
           <CustomLayer
             type={type}
             ref={ref}

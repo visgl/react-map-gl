@@ -17,23 +17,6 @@ export function Layer(props: LayerProps) {
   return createElement('maplibreLayer', {layer: props});
 }
 
-function createLayer<T extends LayerProps['type']>(type: T) {
-  return function TypedLayer(props: Omit<Extract<LayerProps, {type: T}>, 'type'>) {
-    return createElement(Layer, {...props, type} as LayerProps);
-  };
-}
-
-export const FillLayer = createLayer('fill');
-export const LineLayer = createLayer('line');
-export const SymbolLayer = createLayer('symbol');
-export const CircleLayer = createLayer('circle');
-export const HeatmapLayer = createLayer('heatmap');
-export const FillExtrusionLayer = createLayer('fill-extrusion');
-export const RasterLayer = createLayer('raster');
-export const HillshadeLayer = createLayer('hillshade');
-export const ColorReliefLayer = createLayer('color-relief');
-export const BackgroundLayer = createLayer('background');
-
 type LayerConstructor = new (options: never) => CustomLayerInterface;
 
 export type CustomLayerProps<C extends LayerConstructor> = NativeProps<
