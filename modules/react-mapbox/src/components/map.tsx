@@ -44,10 +44,13 @@ export type MapProps = MapInitOptions &
 /** `MapView` host types of React Map GL's own maps, whose camera a nested `<Map>` doesn't follow. */
 const MAP_HOST_TYPES = ['maplibre', 'mapbox'];
 
+/** Props that give a map a camera of its own. */
+const CAMERA_PROPS = ['longitude', 'latitude', 'zoom', 'bearing', 'pitch', 'padding'] as const;
+
 /**
  * Follows the camera of an enclosing view from another library, such as deck.gl's
- * `<Html behind>`, when the map has no camera of its own. A `viewState`, `longitude` or
- * `initialViewState` prop takes precedence.
+ * `<Html behind>`, when the map has no camera of its own. A `viewState`, `initialViewState`
+ * or camera prop, such as `zoom`, takes precedence.
  */
 function withEnclosingCamera(
   props: MapProps,
@@ -60,7 +63,7 @@ function withEnclosingCamera(
     MAP_HOST_TYPES.includes(view.hostType) ||
     props.viewState ||
     props.initialViewState ||
-    props.longitude !== undefined
+    CAMERA_PROPS.some(key => props[key] !== undefined)
   ) {
     return props;
   }

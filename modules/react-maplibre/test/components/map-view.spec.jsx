@@ -77,6 +77,27 @@ test('Map keeps its own camera props and ignores an enclosing map', async () => 
   await act(() => root.unmount());
 });
 
+test('Map with any camera prop keeps its own camera', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const view = enclosingView('deck', -100);
+
+  await act(() =>
+    root.render(
+      <MapViewContext.Provider value={view}>
+        <Map ref={mapRef} zoom={10} pitch={30} />
+      </MapViewContext.Provider>
+    )
+  );
+  await waitForMapLoad(mapRef);
+  await act(() => view.moveTo(-90));
+  expect(mapRef.current.getZoom(), 'zoom prop wins').toBe(10);
+  expect(mapRef.current.getPitch(), 'pitch prop wins').toBe(30);
+  expect(mapRef.current.getCenter().lng, 'does not follow the view').toBeCloseTo(0);
+
+  await act(() => root.unmount());
+});
+
 test('Map shares itself in MapViewContext', async () => {
   const root = createRoot(document.createElement('div'));
   const mapRef = {current: null};
