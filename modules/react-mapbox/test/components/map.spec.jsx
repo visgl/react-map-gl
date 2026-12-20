@@ -421,3 +421,41 @@ test('Map#controlled#delayed-update', async () => {
     root.render(<App />);
   });
 });
+
+test('Map#viewState resizes only when it gives a size', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const camera = {longitude: -100, latitude: 40, zoom: 4, bearing: 0, pitch: 0};
+  const render = viewState =>
+    act(() =>
+      root.render(
+        <Map
+          ref={mapRef}
+          mapLib={import('mapbox-gl-v3')}
+          mapboxAccessToken={MapboxAccessToken}
+          viewState={viewState}
+          style={{width: 600, height: 400}}
+        />
+      )
+    );
+
+  await render(camera);
+  await waitForMapLoad(mapRef);
+
+  const map = mapRef.current.getMap();
+  let resizeCount = 0;
+  const resize = map.resize.bind(map);
+  map.resize = (...args) => {
+    resizeCount++;
+    return resize(...args);
+  };
+
+  await render({...camera, zoom: 5});
+  expect(mapRef.current.getZoom(), 'camera is applied').toBe(5);
+  expect(resizeCount, 'a camera without a size does not resize').toBe(0);
+
+  await render({...camera, zoom: 5, width: 1, height: 1});
+  expect(resizeCount, 'a size that does not match the canvas resizes').toBe(1);
+
+  await act(() => root.unmount());
+});

@@ -70,9 +70,11 @@ export type MaplibreProps = Partial<ViewState> &
     gl?: WebGLRenderingContext;
 
     /** For external controller to override the camera state */
-    viewState?: ViewState & {
-      width: number;
-      height: number;
+    viewState?: Omit<ViewState, 'padding'> & {
+      padding?: ViewState['padding'];
+      /** If given, the map resizes when its canvas does not match. */
+      width?: number;
+      height?: number;
     };
 
     // Styling
@@ -404,7 +406,10 @@ export default class Maplibre {
     if (viewState) {
       const map = this._map;
       const canvas = map.getCanvas();
-      if (viewState.width !== canvas.clientWidth || viewState.height !== canvas.clientHeight) {
+      if (
+        (viewState.width !== undefined && viewState.width !== canvas.clientWidth) ||
+        (viewState.height !== undefined && viewState.height !== canvas.clientHeight)
+      ) {
         map.resize();
         return true;
       }
