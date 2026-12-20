@@ -8,6 +8,9 @@ import {expect, test} from 'vitest';
 import {sleep, waitForMapLoad, actUntil} from '../utils/test-utils';
 import {MapboxAccessToken} from '../utils/token';
 
+const EMPTY_IMAGE =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
 test('Map', async () => {
   expect(Map, 'Map is defined').toBeTruthy();
 
@@ -93,6 +96,46 @@ test('Map resets maxBounds to the Mapbox default when the prop is removed', asyn
     )
   );
   expect(map.getMaxBounds(), 'maxBounds is cleared').toBe(null);
+
+  await act(() => root.unmount());
+});
+
+test('Map removes terrain when the prop is removed', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const mapStyle = {
+    version: 8,
+    sources: {dem: {type: 'raster-dem', tiles: [EMPTY_IMAGE], tileSize: 256}},
+    layers: []
+  };
+  const terrain = {source: 'dem', exaggeration: 1.5};
+  const renderMap = props =>
+    act(() =>
+      root.render(
+        <Map
+          ref={mapRef}
+          mapLib={import('mapbox-gl-v3')}
+          mapboxAccessToken={MapboxAccessToken}
+          mapStyle={mapStyle}
+          {...props}
+        />
+      )
+    );
+
+  await renderMap({terrain});
+  await waitForMapLoad(mapRef);
+
+  const map = mapRef.current.getMap();
+  expect(map.getTerrain(), 'terrain is set').toMatchObject(terrain);
+
+  await renderMap({terrain: undefined});
+  expect(map.getTerrain(), 'terrain is cleared by undefined').toBeFalsy();
+
+  await renderMap({terrain});
+  expect(map.getTerrain(), 'terrain is set again').toMatchObject(terrain);
+
+  await renderMap({});
+  expect(map.getTerrain(), 'terrain is cleared when the prop is omitted').toBeFalsy();
 
   await act(() => root.unmount());
 });

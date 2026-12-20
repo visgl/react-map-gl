@@ -530,7 +530,7 @@ export default class Mapbox {
         map.setFog(nextProps.fog);
       }
       if (
-        'terrain' in nextProps &&
+        ('terrain' in nextProps || currProps.terrain) &&
         map.setTerrain &&
         !deepEqual(nextProps.terrain, currProps.terrain)
       ) {

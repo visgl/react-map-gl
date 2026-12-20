@@ -7,6 +7,9 @@ import {Map} from '@vis.gl/react-maplibre';
 import Maplibre from '../../src/maplibre/maplibre';
 import {waitForMapLoad, actUntil, sleep} from '../utils/test-utils';
 
+const EMPTY_IMAGE =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
 function getCameraConstraints(map) {
   return {
     minZoom: map.getMinZoom(),
@@ -148,6 +151,42 @@ test('Map resets maxBounds to the MapLibre default when the prop is removed', as
   expect(map.getZoom(), 'camera keeps the requested zoom').toBeCloseTo(1.5);
   expect(map.getCenter().lng, 'camera keeps the requested longitude').toBeCloseTo(170);
   expect(map.getMaxBounds(), 'maxBounds is cleared').toBe(null);
+
+  await act(() => root.unmount());
+});
+
+test('Map removes terrain when the prop is removed', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const dem = {type: 'raster-dem', tiles: [EMPTY_IMAGE], tileSize: 256};
+  const mapStyle = {version: 8, sources: {dem, dem2: dem}, layers: []};
+  const terrain = {source: 'dem', exaggeration: 1.5};
+
+  await act(() => root.render(<Map ref={mapRef} mapStyle={mapStyle} terrain={terrain} />));
+  await waitForMapLoad(mapRef);
+
+  const map = mapRef.current.getMap();
+  expect(map.getTerrain(), 'terrain is set').toEqual(terrain);
+
+  await act(() => root.render(<Map ref={mapRef} mapStyle={mapStyle} terrain={undefined} />));
+  expect(map.getTerrain(), 'terrain is cleared by undefined').toBeFalsy();
+
+  await act(() => root.render(<Map ref={mapRef} mapStyle={mapStyle} terrain={terrain} />));
+  expect(map.getTerrain(), 'terrain is set again').toEqual(terrain);
+
+  await act(() => root.render(<Map ref={mapRef} mapStyle={mapStyle} />));
+  expect(map.getTerrain(), 'terrain is cleared when the prop is omitted').toBeFalsy();
+
+  // Terrain that is defined by the style is not affected by a missing prop
+  const styleTerrain = {source: 'dem2', exaggeration: 1};
+  await act(() =>
+    root.render(<Map ref={mapRef} mapStyle={{...mapStyle, terrain: styleTerrain}} />)
+  );
+  await waitForMapLoad(mapRef);
+  await act(() =>
+    root.render(<Map ref={mapRef} mapStyle={{...mapStyle, terrain: styleTerrain}} minZoom={1} />)
+  );
+  expect(map.getTerrain(), 'terrain of the style is kept').toEqual(styleTerrain);
 
   await act(() => root.unmount());
 });
