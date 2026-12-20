@@ -3,9 +3,20 @@ import {expect, test} from 'vitest';
 import * as React from 'react';
 import {createRoot} from 'react-dom/client';
 import {act} from 'react-dom/test-utils';
-import {Map} from '@vis.gl/react-maplibre';
+import {Map, Marker, useControl} from '@vis.gl/react-maplibre';
 import Maplibre from '../../src/maplibre/maplibre';
 import {waitForMapLoad, actUntil, sleep} from '../utils/test-utils';
+
+function TestControl({onRemove}) {
+  useControl(
+    () => ({
+      onAdd: () => document.createElement('div'),
+      onRemove: () => {}
+    }),
+    onRemove
+  );
+  return null;
+}
 
 function getCameraConstraints(map) {
   return {
@@ -53,6 +64,72 @@ test('Map', async () => {
   expect(onloadCalled, 'onLoad is called').toBe(1);
 
   await act(() => root.unmount());
+});
+
+test('Map recreates its instance when an Activity becomes visible again', async () => {
+  const rootContainer = document.createElement('div');
+  const root = createRoot(rootContainer);
+  const mapRef = {current: null};
+
+  const render = mode =>
+    act(() =>
+      root.render(
+        <React.Activity mode={mode}>
+          <Map ref={mapRef} initialViewState={{longitude: -100, latitude: 40, zoom: 4}}>
+            <Marker longitude={-100} latitude={40} />
+            <TestControl
+              onRemove={({map}) => expect(map, 'Map is available during cleanup').toBeTruthy()}
+            />
+          </Map>
+        </React.Activity>
+      )
+    );
+
+  await render('visible');
+  await waitForMapLoad(mapRef);
+  const firstMap = mapRef.current.getMap();
+
+  await render('hidden');
+  await render('visible');
+  await waitForMapLoad(mapRef);
+
+  expect(mapRef.current.getMap(), 'Map instance is recreated').not.toBe(firstMap);
+  expect(rootContainer.querySelector('.maplibregl-marker'), 'Marker is reattached').toBeTruthy();
+
+  await act(() => root.unmount());
+});
+
+test('Map reconnects its children when an Activity reuses a map', async () => {
+  const rootContainer = document.createElement('div');
+  const root = createRoot(rootContainer);
+  const mapRef = {current: null};
+
+  const render = mode =>
+    act(() =>
+      root.render(
+        <React.Activity mode={mode}>
+          <Map ref={mapRef} initialViewState={{longitude: -100, latitude: 40, zoom: 4}} reuseMaps>
+            <Marker longitude={-100} latitude={40} />
+          </Map>
+        </React.Activity>
+      )
+    );
+
+  await render('visible');
+  await waitForMapLoad(mapRef);
+  const firstMap = mapRef.current.getMap();
+
+  await render('hidden');
+  await render('visible');
+  await waitForMapLoad(mapRef);
+
+  expect(mapRef.current.getMap(), 'Map instance is reused').toBe(firstMap);
+  expect(rootContainer.querySelector('.maplibregl-marker'), 'Marker is reattached').toBeTruthy();
+
+  await act(() => root.unmount());
+  while (Maplibre.savedMaps.length > 0) {
+    Maplibre.savedMaps.pop().destroy();
+  }
 });
 
 test('Map resets camera constraints to MapLibre defaults', async () => {
@@ -367,6 +444,43 @@ test('Map#controlled#scroll reaches maxZoom', async () => {
   await actUntil(resolveTest => moveEndPromise.then(resolveTest));
 
   expect(mapRef.current.getZoom()).toBe(18);
+
+  await act(() => root.unmount());
+});
+
+test('Map#viewState resizes only when it gives a size', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const camera = {longitude: -100, latitude: 40, zoom: 4, bearing: 0, pitch: 0};
+  const render = viewState =>
+    act(() =>
+      root.render(
+        <Map
+          ref={mapRef}
+          viewState={viewState}
+          mapStyle={{version: 8, sources: {}, layers: []}}
+          style={{width: 600, height: 400}}
+        />
+      )
+    );
+
+  await render(camera);
+  await waitForMapLoad(mapRef);
+
+  const map = mapRef.current.getMap();
+  let resizeCount = 0;
+  const resize = map.resize.bind(map);
+  map.resize = (...args) => {
+    resizeCount++;
+    return resize(...args);
+  };
+
+  await render({...camera, zoom: 5});
+  expect(mapRef.current.getZoom(), 'camera is applied').toBe(5);
+  expect(resizeCount, 'a camera without a size does not resize').toBe(0);
+
+  await render({...camera, zoom: 5, width: 1, height: 1});
+  expect(resizeCount, 'a size that does not match the canvas resizes').toBe(1);
 
   await act(() => root.unmount());
 });
