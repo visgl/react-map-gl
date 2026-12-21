@@ -1,9 +1,9 @@
-import {Map, Source} from '@vis.gl/react-mapbox';
+import {Map, Source, Layer} from '@vis.gl/react-mapbox';
 import * as React from 'react';
 import {createRoot} from 'react-dom/client';
 import {act} from 'react-dom/test-utils';
 import {expect, test, vi} from 'vitest';
-import {waitForMapLoad, waitForMapStyleLoad, actUntil} from '../utils/test-utils';
+import {waitForMapLoad, waitForMapStyleLoad, actUntil, sleep} from '../utils/test-utils';
 import {MapboxAccessToken} from '../utils/token';
 
 test('Source/Layer', async () => {
@@ -23,12 +23,21 @@ test('Source/Layer', async () => {
   await act(() =>
     root.render(
       <Map ref={mapRef} mapLib={import('mapbox-gl-v3')} mapboxAccessToken={MapboxAccessToken}>
-        <Source id="my-data" type="geojson" data={geoJSON} />
+        <Source id="my-data" type="geojson" data={geoJSON}>
+          <React.Fragment key="group">
+            <>
+              <Layer id="nested" type="circle" />
+            </>
+          </React.Fragment>
+        </Source>
       </Map>
     )
   );
   await waitForMapLoad(mapRef);
   expect(mapRef.current.getSource('my-data'), 'Source is added').toBeTruthy();
+  expect(mapRef.current.getLayer('nested')?.source, 'Layer in a fragment inherits source').toBe(
+    'my-data'
+  );
 
   const styleLoaded = waitForMapStyleLoad(mapRef);
   await act(() =>
@@ -122,6 +131,54 @@ test('Source/geojson keeps data set imperatively when another prop changes', asy
     'Unable to update <Source> prop: tolerance'
   );
   warn.mockRestore();
+
+  await act(() => root.unmount());
+});
+
+test('Source passes its ID to a list of layers in a fragment', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const data = {type: 'FeatureCollection', features: []};
+  const mapStyle = {version: 8, sources: {}, layers: []};
+  const renderLayers = (ids, color) =>
+    act(() =>
+      root.render(
+        <Map
+          ref={mapRef}
+          mapLib={import('mapbox-gl-v3')}
+          mapboxAccessToken={MapboxAccessToken}
+          mapStyle={mapStyle}
+        >
+          <Source id="my-data" type="geojson" data={data}>
+            {false}
+            <>
+              {ids.map(id => (
+                <Layer key={id} id={id} type="circle" paint={{'circle-color': color}} />
+              ))}
+            </>
+          </Source>
+        </Map>
+      )
+    );
+
+  await renderLayers(['a', 'b'], 'red');
+  await waitForMapLoad(mapRef);
+  await act(() => sleep(100));
+  const map = mapRef.current.getMap();
+  expect(map.getLayer('a')?.source, 'first layer inherits source').toBe('my-data');
+  expect(map.getLayer('b')?.source, 'second layer inherits source').toBe('my-data');
+
+  // Mapbox's getLayer returns a copy, so compare the style's own layer
+  const layerA = map.style.getOwnLayer('a');
+  await renderLayers(['a', 'b'], 'blue');
+  await act(() => sleep(100));
+  expect(map.style.getOwnLayer('a'), 'a re-render keeps the layer').toBe(layerA);
+  expect(map.getPaintProperty('a', 'circle-color'), 'paint updates').toBe('blue');
+
+  await renderLayers(['b'], 'blue');
+  await act(() => sleep(100));
+  expect(map.getLayer('a'), 'a dropped layer is removed').toBeUndefined();
+  expect(map.getLayer('b')?.source, 'the other layer stays').toBe('my-data');
 
   await act(() => root.unmount());
 });
