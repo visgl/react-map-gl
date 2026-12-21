@@ -1,5 +1,21 @@
 # CHANGELOG
 
+# Version 8.2
+
+## v8.2.0-beta.1 (Dec 20, 2026)
+
+- feat: share Map with deck.gl through MapViewContext (#2646)
+- fix: let the viewState prop leave out padding, width and height (#2648)
+- fix: recreate maps when Activity becomes visible again (#2625)
+- fix(maplibre): sync controlled state after interactions (#2627)
+- fix: clear maxBounds when the prop is removed (#2636)
+- fix(maplibre): align map props with MapOptions (#2612)
+- fix: only call setData on a GeoJSON source when data changes (#2622)
+- fix: reuseMaps infinite loop when reusing into the same container (#2616)
+- fix(mapbox): update the Mapbox popup anchor independently of offset (#2638)
+- fix: remove terrain when the prop is removed (#2644)
+- Pass Source IDs through React fragments to nested layers (#2645)
+
 # Version 8.1
 
 ## v8.1.0-alpha.2 (Apr 9, 2025)
