@@ -6,6 +6,7 @@ import {act} from 'react-dom/test-utils';
 import {expect, test} from 'vitest';
 
 import {waitForMapLoad, actUntil, sleep} from '../utils/test-utils';
+import Mapbox from '../../src/mapbox-legacy/mapbox/mapbox';
 
 test('Map', async () => {
   expect(Map, 'Map is defined').toBeTruthy();
@@ -324,4 +325,7 @@ test('Map clears prop terrain on a reused map', async () => {
   expect(reused.getTerrain(), 'a reused map does not keep the previous terrain').toBeFalsy();
 
   await act(() => root.unmount());
+  while (Mapbox.savedMaps.length > 0) {
+    Mapbox.savedMaps.pop().destroy();
+  }
 });

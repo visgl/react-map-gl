@@ -358,6 +358,9 @@ test('Map clears prop terrain after a style change and on a reused map', async (
   expect(reused.getTerrain(), 'a reused map does not keep the previous terrain').toBeFalsy();
 
   await act(() => root.unmount());
+  while (Maplibre.savedMaps.length > 0) {
+    Maplibre.savedMaps.pop().destroy();
+  }
 });
 
 test('Map resets camera constraints when reusing a map', async () => {

@@ -100,10 +100,11 @@ test('Source passes its ID to layers in fragments', async () => {
   expect(map.getLayer('a'), 'a re-render keeps the layer').toBe(layerA);
   expect(map.getPaintProperty('a', 'circle-color'), 'paint updates').toBe('blue');
 
+  const layerB = map.getLayer('b');
   await renderLayers(['b'], 'blue');
   await act(() => sleep(100));
   expect(map.getLayer('a'), 'a dropped layer is removed').toBeUndefined();
-  expect(map.getLayer('b')?.source, 'the other layer stays').toBe('my-data');
+  expect(map.getLayer('b'), 'the other layer is kept').toBe(layerB);
 
   await act(() => root.unmount());
 });
