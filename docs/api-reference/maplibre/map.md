@@ -82,7 +82,7 @@ Enable diffing when `mapStyle` changes. If `false`, force a 'full' update, remov
 #### `terrain`: [Terrain](./types.md#terrain)|null {#terrain}
 
 Terrain property of the style. Must conform to the [Terrain Style Specification](https://maplibre.org/maplibre-style-spec/terrain/).
-If `null` is provided, removes terrain from the map.
+If `null` is provided, or the prop is removed, removes terrain from the map.
 
 
 ### Camera options
