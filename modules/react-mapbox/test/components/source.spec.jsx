@@ -139,6 +139,7 @@ test('Source passes its ID to a list of layers in a fragment', async () => {
   const root = createRoot(document.createElement('div'));
   const mapRef = {current: null};
   const data = {type: 'FeatureCollection', features: []};
+  const mapStyle = {version: 8, sources: {}, layers: []};
   const renderLayers = (ids, color) =>
     act(() =>
       root.render(
@@ -146,7 +147,7 @@ test('Source passes its ID to a list of layers in a fragment', async () => {
           ref={mapRef}
           mapLib={import('mapbox-gl-v3')}
           mapboxAccessToken={MapboxAccessToken}
-          mapStyle={{version: 8, sources: {}, layers: []}}
+          mapStyle={mapStyle}
         >
           <Source id="my-data" type="geojson" data={data}>
             {false}
@@ -167,9 +168,12 @@ test('Source passes its ID to a list of layers in a fragment', async () => {
   expect(map.getLayer('a')?.source, 'first layer inherits source').toBe('my-data');
   expect(map.getLayer('b')?.source, 'second layer inherits source').toBe('my-data');
 
+  // Mapbox's getLayer returns a copy, so compare the style's own layer
+  const layerA = map.style.getOwnLayer('a');
   await renderLayers(['a', 'b'], 'blue');
   await act(() => sleep(100));
-  expect(map.getPaintProperty('a', 'circle-color'), 'layer updates in place').toBe('blue');
+  expect(map.style.getOwnLayer('a'), 'a re-render keeps the layer').toBe(layerA);
+  expect(map.getPaintProperty('a', 'circle-color'), 'paint updates').toBe('blue');
 
   await renderLayers(['b'], 'blue');
   await act(() => sleep(100));

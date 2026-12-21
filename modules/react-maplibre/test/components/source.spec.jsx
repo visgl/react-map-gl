@@ -110,10 +110,11 @@ test('Source passes its ID to a list of layers in a fragment', async () => {
   const root = createRoot(document.createElement('div'));
   const mapRef = {current: null};
   const data = {type: 'FeatureCollection', features: []};
+  const mapStyle = {version: 8, sources: {}, layers: []};
   const renderLayers = (ids, color) =>
     act(() =>
       root.render(
-        <Map ref={mapRef} mapStyle={{version: 8, sources: {}, layers: []}}>
+        <Map ref={mapRef} mapStyle={mapStyle}>
           <Source id="my-data" type="geojson" data={data}>
             {false}
             <>
@@ -133,9 +134,11 @@ test('Source passes its ID to a list of layers in a fragment', async () => {
   expect(map.getLayer('a')?.source, 'first layer inherits source').toBe('my-data');
   expect(map.getLayer('b')?.source, 'second layer inherits source').toBe('my-data');
 
+  const layerA = map.getLayer('a');
   await renderLayers(['a', 'b'], 'blue');
   await act(() => sleep(100));
-  expect(map.getPaintProperty('a', 'circle-color'), 'layer updates in place').toBe('blue');
+  expect(map.getLayer('a'), 'a re-render keeps the layer').toBe(layerA);
+  expect(map.getPaintProperty('a', 'circle-color'), 'paint updates').toBe('blue');
 
   await renderLayers(['b'], 'blue');
   await act(() => sleep(100));
