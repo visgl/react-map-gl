@@ -513,6 +513,9 @@ export default class Mapbox {
         // mapbox-gl v1 ships no bundled types but supports this option at runtime; TS 4.9+ in-narrowing makes this type-safe
         options.localIdeographFontFamily = nextProps.localIdeographFontFamily;
       }
+      // The new style brings its own terrain, so the prop's terrain is gone. If the prop is
+      // still set, the next update applies it again.
+      this._isTerrainFromProps = false;
       this._map.setStyle(normalizeStyle(mapStyle), options);
       return true;
     }

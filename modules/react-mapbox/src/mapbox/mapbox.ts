@@ -510,6 +510,9 @@ export default class Mapbox {
         // localIdeographFontFamily is a MapOptions field in mapbox-gl v3; TS 4.9+ in-narrowing makes this type-safe
         options.localIdeographFontFamily = nextProps.localIdeographFontFamily;
       }
+      // The new style brings its own terrain, so the prop's terrain is gone. If the prop is
+      // still set, the next update applies it again.
+      this._isTerrainFromProps = false;
       this._map.setStyle(normalizeStyle(mapStyle), options);
       return true;
     }
