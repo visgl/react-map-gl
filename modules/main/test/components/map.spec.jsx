@@ -217,6 +217,86 @@ test('Map#controlled#delayed-update', async () => {
   });
 });
 
+test('Map#controlled#jumpTo', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const rotateEvents = [];
+
+  function App() {
+    const [viewState, setViewState] = React.useState({
+      longitude: -100,
+      latitude: 40,
+      zoom: 4,
+      bearing: 0
+    });
+
+    return (
+      <Map
+        ref={mapRef}
+        mapLib={import('mapbox-gl-v1')}
+        {...viewState}
+        onMove={e => setViewState(e.viewState)}
+        onRotate={e => rotateEvents.push(e.viewState.bearing)}
+      />
+    );
+  }
+
+  await act(() => root.render(<App />));
+  await waitForMapLoad(mapRef);
+
+  await act(() => mapRef.current.setBearing(30));
+  expect(rotateEvents, 'onRotate reports the new bearing').toEqual([30]);
+  expect(mapRef.current.getBearing(), 'bearing is updated').toBe(30);
+
+  await act(() => mapRef.current.setBearing(mapRef.current.getBearing() + 10));
+  expect(mapRef.current.getBearing(), 'bearing is updated').toBe(40);
+
+  await act(() => root.unmount());
+});
+
+test('Map#controlled#jumpTo#no-update', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const rotateEvents = [];
+
+  await act(() =>
+    root.render(
+      <Map
+        ref={mapRef}
+        mapLib={import('mapbox-gl-v1')}
+        longitude={-100}
+        latitude={40}
+        zoom={4}
+        bearing={0}
+        onRotate={e => rotateEvents.push(e.viewState.bearing)}
+      />
+    )
+  );
+  await waitForMapLoad(mapRef);
+
+  const map = mapRef.current.getMap();
+  const listenerBearings = [];
+  map.on('rotate', () => listenerBearings.push(map.getBearing()));
+
+  await act(() => mapRef.current.setBearing(30));
+  expect(rotateEvents, 'onRotate reports the proposed bearing').toEqual([30]);
+  expect(listenerBearings, 'map listeners see the controlled bearing').toEqual([expect.closeTo(0)]);
+  expect(mapRef.current.getBearing(), 'bearing matches props').toBeCloseTo(0);
+
+  const onRotateError = () => {
+    throw new Error('rotate listener');
+  };
+  map.on('rotate', onRotateError);
+  expect(() => mapRef.current.setBearing(45)).toThrow('rotate listener');
+  map.off('rotate', onRotateError);
+
+  await act(() => mapRef.current.setBearing(60));
+  expect(rotateEvents.at(-1), 'onRotate reports the proposed bearing').toBe(60);
+  expect(mapRef.current.getBearing(), 'bearing matches props').toBeCloseTo(0);
+
+  await act(() => root.unmount());
+});
+
 // Terrain needs Mapbox GL v2; v1 has no setTerrain
 const EMPTY_IMAGE =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';

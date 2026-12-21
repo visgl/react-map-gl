@@ -182,6 +182,7 @@ export default class Mapbox {
   // Whether the map's terrain was set by the terrain prop, so removing the prop clears it
   private _isTerrainFromProps: boolean = false;
   private _inRender: boolean = false;
+  private _inJumpTo: boolean = false;
   private _hoveredFeatures: MapGeoJSONFeature[] = null;
   private _deferredEvents: {
     move: boolean;
@@ -347,6 +348,19 @@ export default class Mapbox {
       this._onBeforeRepaint();
     };
     map.on('render', () => this._onAfterRepaint());
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    const jumpTo = map.jumpTo;
+    map.jumpTo = (...args: Parameters<MapInstance['jumpTo']>) => {
+      // This method will fire view state change events immediately
+      this._inJumpTo = true;
+      try {
+        jumpTo.apply(map, args);
+      } finally {
+        this._inJumpTo = false;
+        this._updateViewState(this.props, false);
+      }
+      return map;
+    };
     // Insert code into map's event pipeline
     // eslint-disable-next-line @typescript-eslint/unbound-method
     const fireEvent = map.fire;
@@ -470,7 +484,7 @@ export default class Mapbox {
 
     // Avoid manipulating the real transform when interaction/animation is ongoing
     // as it would interfere with Mapbox's handlers
-    if (!isMoving) {
+    if (!isMoving && !this._inJumpTo) {
       applyViewStateToTransform(map.transform, nextProps);
     }
 
@@ -678,11 +692,14 @@ export default class Mapbox {
       if (typeof event === 'object') {
         (event as unknown as ViewStateChangeEvent).viewState = transformToViewState(tr);
       }
-      if (this._map.isMoving()) {
+      if (this._map.isMoving() || this._inJumpTo) {
         // Replace map.transform with ours during the callbacks
         map.transform = this._renderTransform;
-        baseFire.call(map, event, properties);
-        map.transform = tr;
+        try {
+          baseFire.call(map, event, properties);
+        } finally {
+          map.transform = tr;
+        }
 
         return map;
       }
