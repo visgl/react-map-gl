@@ -79,9 +79,9 @@ export type MapboxProps = Partial<ViewState> &
     fog?: FogSpecification;
     /** Light properties of the map. */
     light?: LightSpecification;
-    /** Terrain property of the style. Must conform to the Terrain Style Specification .
-     * If `undefined` is provided, removes terrain from the map. */
-    terrain?: TerrainSpecification;
+    /** Terrain property of the style. Must conform to the Terrain Style Specification.
+     * If `null` is provided, or the prop is removed, removes terrain from the map. */
+    terrain?: TerrainSpecification | null;
 
     /** Default layers to query on pointer events */
     interactiveLayerIds?: string[];

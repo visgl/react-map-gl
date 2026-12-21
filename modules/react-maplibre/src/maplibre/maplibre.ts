@@ -92,8 +92,8 @@ export type MaplibreProps = Partial<ViewState> &
     /** Light properties of the map. */
     light?: LightSpecification;
     /** Terrain property of the style. Must conform to the Terrain Style Specification.
-     * If `undefined` is provided, removes terrain from the map. */
-    terrain?: TerrainSpecification;
+     * If `null` is provided, or the prop is removed, removes terrain from the map. */
+    terrain?: TerrainSpecification | null;
     /** Sky properties of the map. Must conform to the Sky Style Specification. */
     sky?: SkySpecification;
 
