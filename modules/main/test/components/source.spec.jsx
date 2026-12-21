@@ -1,9 +1,9 @@
-import {Map, Source} from 'react-map-gl/mapbox-legacy';
+import {Map, Source, Layer} from 'react-map-gl/mapbox-legacy';
 import * as React from 'react';
 import {createRoot} from 'react-dom/client';
 import {act} from 'react-dom/test-utils';
 import {expect, test} from 'vitest';
-import {waitForMapLoad, waitForMapStyleLoad, actUntil} from '../utils/test-utils';
+import {waitForMapLoad, waitForMapStyleLoad, actUntil, sleep} from '../utils/test-utils';
 
 test('Source/Layer', async () => {
   const root = createRoot(document.createElement('div'));
@@ -54,6 +54,56 @@ test('Source/Layer', async () => {
     root.render(<Map ref={mapRef} mapLib={import('mapbox-gl-v1')} mapStyle={mapStyle} />)
   );
   expect(mapRef.current.getSource('my-data'), 'Source is removed').toBeFalsy();
+
+  await act(() => root.unmount());
+});
+
+test('Source passes its ID to layers in fragments', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const data = {type: 'FeatureCollection', features: []};
+  const mapStyle = {version: 8, sources: {}, layers: []};
+  const renderLayers = (ids, color) =>
+    act(() =>
+      root.render(
+        <Map ref={mapRef} mapLib={import('mapbox-gl-v1')} mapStyle={mapStyle}>
+          <Source id="my-data" type="geojson" data={data}>
+            {false}
+            <React.Fragment key="group">
+              <>
+                <Layer id="nested" type="circle" />
+              </>
+            </React.Fragment>
+            <>
+              {ids.map(id => (
+                <Layer key={id} id={id} type="circle" paint={{'circle-color': color}} />
+              ))}
+            </>
+          </Source>
+        </Map>
+      )
+    );
+
+  await renderLayers(['a', 'b'], 'red');
+  await waitForMapLoad(mapRef);
+  await act(() => sleep(100));
+  const map = mapRef.current.getMap();
+  expect(map.getLayer('nested')?.source, 'a layer in nested fragments inherits source').toBe(
+    'my-data'
+  );
+  expect(map.getLayer('a')?.source, 'first listed layer inherits source').toBe('my-data');
+  expect(map.getLayer('b')?.source, 'second listed layer inherits source').toBe('my-data');
+
+  const layerA = map.getLayer('a');
+  await renderLayers(['a', 'b'], 'blue');
+  await act(() => sleep(100));
+  expect(map.getLayer('a'), 'a re-render keeps the layer').toBe(layerA);
+  expect(map.getPaintProperty('a', 'circle-color'), 'paint updates').toBe('blue');
+
+  await renderLayers(['b'], 'blue');
+  await act(() => sleep(100));
+  expect(map.getLayer('a'), 'a dropped layer is removed').toBeUndefined();
+  expect(map.getLayer('b')?.source, 'the other layer stays').toBe('my-data');
 
   await act(() => root.unmount());
 });
