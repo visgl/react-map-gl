@@ -512,6 +512,9 @@ export default class Maplibre {
         // localIdeographFontFamily is a MapLibre StyleOptions field; TS 4.9+ in-narrowing makes this type-safe
         options.localIdeographFontFamily = nextProps.localIdeographFontFamily;
       }
+      // The new style brings its own terrain, so the prop's terrain is gone. If the prop is
+      // still set, the next update applies it again.
+      this._isTerrainFromProps = false;
       this._map.setStyle(normalizeStyle(mapStyle), options);
     }
   }
