@@ -2,7 +2,7 @@
 
 ## Upgrading to v8.2
 
-- A GeoJSON `Source` sends `data` to the map only when `data` changes. This applies if you change another option of a mounted GeoJSON `Source`, such as `tolerance`, `buffer` or `maxzoom`. The map reads these options only when it adds the source, so give the `Source` a `key` that changes with the option ([#2622](https://github.com/visgl/react-map-gl/pull/2622)):
+- In `react-map-gl/maplibre` and `react-map-gl/mapbox`, a GeoJSON `Source` sends `data` to the map only when `data` changes. This applies if you change another option of a mounted GeoJSON `Source`, such as `tolerance`, `buffer` or `maxzoom`. The map reads these options only when it adds the source, so give the `Source` a `key` that changes with the option ([#2622](https://github.com/visgl/react-map-gl/pull/2622)):
 
   ```tsx
   // Before
