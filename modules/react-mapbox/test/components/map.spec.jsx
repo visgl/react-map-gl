@@ -339,6 +339,9 @@ test('Map clears prop terrain on a reused map', async () => {
   expect(reused.getTerrain(), 'a reused map does not keep the previous terrain').toBeFalsy();
 
   await act(() => root.unmount());
+  while (Mapbox.savedMaps.length > 0) {
+    Mapbox.savedMaps.pop().destroy();
+  }
 });
 
 test('Map#invalid token', async () => {

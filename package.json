@@ -37,6 +37,7 @@
     "@vitest/coverage-v8": "^4.0.18",
     "jsdom": "^16.0.0",
     "mapbox-gl-v1": "npm:mapbox-gl@1.13.0",
+    "mapbox-gl-v2": "npm:mapbox-gl@2.15.0",
     "mapbox-gl-v3": "npm:mapbox-gl@3.9.0",
     "playwright": "^1.58.0",
     "pre-commit": "^1.2.2",
