@@ -5,15 +5,6 @@
 Release date: TBD
 
 - `Map` works with deck.gl 10 with no code to pass the map or the camera between them. A deck.gl map root inside `Map` finds the map, and a `Map` inside deck.gl's `<Html behind>` follows deck.gl's camera. See "Using with deck.gl" for [MapLibre](./api-reference/maplibre/map.md#using-with-deckgl) and [Mapbox](./api-reference/mapbox/map.md#using-with-deckgl).
-- `Map` works inside React's [`<Activity>`](https://react.dev/reference/react/Activity). When a hidden route is shown again, its map comes back with its markers and controls ([#2625](https://github.com/visgl/react-map-gl/pull/2625)).
-- [`Source`](./api-reference/maplibre/source.md) passes its `id` to layers inside React fragments, so a component can return a group of layers or map a list of them ([#2645](https://github.com/visgl/react-map-gl/pull/2645)).
-
-Notable fixes:
-
-- Removing the `maxBounds` prop clears the bounds. With MapLibre 5, and 6 before 6.19, it threw an error ([#2636](https://github.com/visgl/react-map-gl/pull/2636)).
-- Removing the `terrain` prop removes the terrain it set ([#2644](https://github.com/visgl/react-map-gl/pull/2644)).
-- With `reuseMaps`, a map reused in the same container no longer freezes the page ([#2616](https://github.com/visgl/react-map-gl/pull/2616)).
-- A controlled MapLibre map ends a wheel zoom at the zoom that `onMove` reported ([#2627](https://github.com/visgl/react-map-gl/pull/2627)).
 
 Two changes may need updates to your code. See the [upgrade guide](./upgrade-guide.md#upgrading-to-v82).
 
