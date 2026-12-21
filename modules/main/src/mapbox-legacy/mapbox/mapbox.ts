@@ -179,6 +179,8 @@ export default class Mapbox {
 
   // Internal states
   private _internalUpdate: boolean = false;
+  // Whether the map's terrain was set by the terrain prop, so removing the prop clears it
+  private _isTerrainFromProps: boolean = false;
   private _inRender: boolean = false;
   private _hoveredFeatures: MapGeoJSONFeature[] = null;
   private _deferredEvents: {
@@ -534,14 +536,22 @@ export default class Mapbox {
         changed = true;
         map.setFog(nextProps.fog);
       }
-      if (
-        ('terrain' in nextProps || currProps.terrain) &&
+      const {terrain} = nextProps;
+      if (map.setTerrain && terrain === undefined && this._isTerrainFromProps) {
+        // The prop was removed. This also runs on later style and source events, so a removal
+        // made while the style was loading is applied once it loads.
+        changed = true;
+        this._isTerrainFromProps = false;
+        map.setTerrain(null);
+      } else if (
         map.setTerrain &&
-        !deepEqual(nextProps.terrain, currProps.terrain)
+        terrain !== undefined &&
+        !deepEqual(terrain, currProps.terrain)
       ) {
-        if (!nextProps.terrain || map.getSource(nextProps.terrain.source)) {
+        if (!terrain || map.getSource(terrain.source)) {
           changed = true;
-          map.setTerrain(nextProps.terrain);
+          this._isTerrainFromProps = Boolean(terrain);
+          map.setTerrain(terrain);
         }
       }
     }
