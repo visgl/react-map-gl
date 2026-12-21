@@ -8,7 +8,8 @@ This file applies to the entire `react-map-gl` repository.
 - Build packages: `yarn build`
 - Run lint: `yarn lint`
 - Build and run the node tests: `yarn test-fast`
-- Run the browser tests: `yarn test-headless` (run `yarn playwright:install` once first)
+- Run the browser tests: `yarn test-headless` (run `yarn playwright:install` once first). CI sets
+  `VITE_MAPBOX_TOKEN` for the Mapbox tests; without it they log token errors.
 - Run all tests: `yarn test`
 
 ## Mapbox and MapLibre
@@ -28,8 +29,8 @@ Each map library has its own copy of the wrappers:
   copy was skipped and why in the PR description.
 - Keep behavior the same across the libraries where users would expect it to be the same, such as
   what happens when a prop is removed.
-- Add the regression test to both `modules/react-maplibre/test` and `modules/react-mapbox/test`.
-  `mapbox-legacy` has no tests of its own; `yarn build` checks its types.
+- Add the regression test to each copy the fix applies to: `modules/react-maplibre/test`,
+  `modules/react-mapbox/test`, and `modules/main/test` for `mapbox-legacy`.
 
 ## Before Committing
 
