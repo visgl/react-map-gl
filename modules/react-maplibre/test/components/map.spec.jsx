@@ -277,6 +277,29 @@ test('Map removes terrain when the prop is removed', async () => {
   await act(() => root.unmount());
 });
 
+test('Map clears a prop terrain that matches the style terrain', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const terrain = {source: 'dem', exaggeration: 1.5};
+  const mapStyle = {
+    version: 8,
+    sources: {dem: {type: 'raster-dem', tiles: [EMPTY_IMAGE], tileSize: 256}},
+    layers: [],
+    terrain
+  };
+
+  await act(() => root.render(<Map ref={mapRef} mapStyle={mapStyle} terrain={terrain} />));
+  await waitForMapLoad(mapRef);
+  const map = mapRef.current.getMap();
+  expect(map.getTerrain(), 'terrain is set').toEqual(terrain);
+
+  await act(() => root.render(<Map ref={mapRef} mapStyle={mapStyle} />));
+  await act(() => sleep(100));
+  expect(map.getTerrain(), 'removing the prop clears it').toBeFalsy();
+
+  await act(() => root.unmount());
+});
+
 test('Map clears prop terrain after a style change and on a reused map', async () => {
   const root = createRoot(document.createElement('div'));
   const mapRef = {current: null};

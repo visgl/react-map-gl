@@ -553,6 +553,9 @@ export default class Maplibre {
           this._isTerrainFromProps = Boolean(terrain);
           map.setTerrain(terrain);
         }
+      } else if (terrain) {
+        // The prop matches the terrain of mapStyle. Removing the prop still clears it.
+        this._isTerrainFromProps = true;
       }
     }
   }
