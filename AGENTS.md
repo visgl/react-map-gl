@@ -39,8 +39,32 @@ Each map library has its own copy of the wrappers:
 
 ## Documentation
 
-- Reference pages describe current behavior only. New features go in `docs/whats-new.md`, and
-  changes that need users to update their code go in `docs/upgrade-guide.md`. Bug fixes don't go
-  in either: the release lists them in `CHANGELOG.md`.
-- Read the matching page for the other map library before editing a page, and keep the two pages
-  in step.
+- Use short sentences and plain English. State what is true; avoid "X, not Y" constructions.
+- Reference pages describe current behavior only. Read the matching page for the other map
+  library before editing a page, and keep the two pages in step.
+- Link to the page or `{#anchor}` that explains a concept instead of repeating it.
+
+### What's new
+
+`docs/whats-new.md` announces new features to users.
+
+- Each minor release has a `## react-map-gl vX.Y` section, then `Release date:`. Use `TBD` until
+  the release ships.
+- Write one bullet per feature: what it lets users do, in one or two sentences, with a link to its
+  reference page or anchor. Link the page for each map library the feature applies to.
+- Leave out bug fixes, internal changes and dependency bumps, even notable ones. The release lists
+  fixes in `CHANGELOG.md`.
+- If the release has upgrade guide entries, end the section with a link to them.
+
+### Upgrade guide
+
+`docs/upgrade-guide.md` lists what users must change in their code to upgrade.
+
+- Each release has a `## Upgrading to vX.Y` section. Add an entry only for a breaking change, a
+  removal, a deprecation, or a behavior change that users may rely on. A bug fix that makes the
+  code match its docs needs no entry.
+- Say who each entry applies to ("This applies if you ..."), give one instruction, and
+  show a short `// Before` and `// After` example when code changes. Link the PR. Leave out the
+  rationale and internals.
+- Entries for both map libraries are top-level bullets. An entry for one library goes under
+  `### MapLibre` or `### Mapbox`, with a `####` heading that names the change.
