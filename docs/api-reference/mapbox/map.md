@@ -85,10 +85,10 @@ Default: `true`
 
 Enable diffing when `mapStyle` changes. If `false`, force a 'full' update, removing the current style and building the given one instead of attempting a diff-based update.
 
-#### `terrain`: [Terrain](./types.md#terrain) {#terrain}
+#### `terrain`: [Terrain](./types.md#terrain)|null {#terrain}
 
 Terrain property of the style. Must conform to the [Terrain Style Specification](https://docs.mapbox.com/mapbox-gl-js/style-spec/terrain/).
-If `undefined` is provided, removes terrain from the map.
+If `null` is provided, or the prop is removed, removes terrain from the map.
 
 ### Camera options
 
