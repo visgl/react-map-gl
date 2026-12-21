@@ -4,7 +4,9 @@
 
 Release date: TBD
 
-- `Map` works with deck.gl 10 without glue code. A deck.gl map root inside `Map` finds the map without a `map` prop, and a `Map` inside deck.gl's `<Html behind>` follows deck.gl's camera. See "Using with deck.gl" for [MapLibre](./api-reference/maplibre/map.md#using-with-deckgl) and [Mapbox](./api-reference/mapbox/map.md#using-with-deckgl).
+- `Map` works with deck.gl 10 with no code to pass the map or the camera between them. A deck.gl map root inside `Map` finds the map, and a `Map` inside deck.gl's `<Html behind>` follows deck.gl's camera. See "Using with deck.gl" for [MapLibre](./api-reference/maplibre/map.md#using-with-deckgl) and [Mapbox](./api-reference/mapbox/map.md#using-with-deckgl).
+
+Two changes may need updates to your code. See the [upgrade guide](./upgrade-guide.md#upgrading-to-v82).
 
 ## react-map-gl v8.1
 
