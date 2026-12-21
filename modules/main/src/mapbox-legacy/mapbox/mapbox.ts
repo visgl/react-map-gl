@@ -79,9 +79,9 @@ export type MapboxProps = Partial<ViewState> &
     fog?: FogSpecification;
     /** Light properties of the map. */
     light?: LightSpecification;
-    /** Terrain property of the style. Must conform to the Terrain Style Specification .
-     * If `undefined` is provided, removes terrain from the map. */
-    terrain?: TerrainSpecification;
+    /** Terrain property of the style. Must conform to the Terrain Style Specification.
+     * If `null` is provided, or the prop is removed, removes terrain from the map. */
+    terrain?: TerrainSpecification | null;
 
     /** Default layers to query on pointer events */
     interactiveLayerIds?: string[];
@@ -179,6 +179,8 @@ export default class Mapbox {
 
   // Internal states
   private _internalUpdate: boolean = false;
+  // Whether the map's terrain was set by the terrain prop, so removing the prop clears it
+  private _isTerrainFromProps: boolean = false;
   private _inRender: boolean = false;
   private _hoveredFeatures: MapGeoJSONFeature[] = null;
   private _deferredEvents: {
@@ -511,6 +513,9 @@ export default class Mapbox {
         // mapbox-gl v1 ships no bundled types but supports this option at runtime; TS 4.9+ in-narrowing makes this type-safe
         options.localIdeographFontFamily = nextProps.localIdeographFontFamily;
       }
+      // The new style brings its own terrain, so the prop's terrain is gone. If the prop is
+      // still set, the next update applies it again.
+      this._isTerrainFromProps = false;
       this._map.setStyle(normalizeStyle(mapStyle), options);
       return true;
     }
@@ -534,14 +539,22 @@ export default class Mapbox {
         changed = true;
         map.setFog(nextProps.fog);
       }
-      if (
-        'terrain' in nextProps &&
+      const {terrain} = nextProps;
+      if (map.setTerrain && terrain === undefined && this._isTerrainFromProps) {
+        // The prop was removed. This also runs on later style and source events, so a removal
+        // made while the style was loading is applied once it loads.
+        changed = true;
+        this._isTerrainFromProps = false;
+        map.setTerrain(null);
+      } else if (
         map.setTerrain &&
-        !deepEqual(nextProps.terrain, currProps.terrain)
+        terrain !== undefined &&
+        !deepEqual(terrain, currProps.terrain)
       ) {
-        if (!nextProps.terrain || map.getSource(nextProps.terrain.source)) {
+        if (!terrain || map.getSource(terrain.source)) {
           changed = true;
-          map.setTerrain(nextProps.terrain);
+          this._isTerrainFromProps = Boolean(terrain);
+          map.setTerrain(terrain);
         }
       }
     }
