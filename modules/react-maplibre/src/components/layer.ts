@@ -63,7 +63,8 @@ function updateLayer(map: MapInstance, id: string, props: LayerProps, prevProps:
     map.setFilter(id, filter);
   }
   if (minzoom !== prevProps.minzoom || maxzoom !== prevProps.maxzoom) {
-    map.setLayerZoomRange(id, minzoom, maxzoom);
+    // The map ignores undefined, reset to the full zoom range instead
+    map.setLayerZoomRange(id, minzoom ?? 0, maxzoom ?? 24);
   }
 }
 
