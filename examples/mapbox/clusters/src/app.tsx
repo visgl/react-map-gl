@@ -15,7 +15,10 @@ export default function App() {
   const mapRef = useRef<MapRef>(null);
 
   const onClick = event => {
-    const feature = event.features[0];
+    const feature = event.features?.[0];
+    if (!feature) {
+      return;
+    }
     const clusterId = feature.properties.cluster_id;
 
     const mapboxSource = mapRef.current.getSource('earthquakes') as GeoJSONSource;
