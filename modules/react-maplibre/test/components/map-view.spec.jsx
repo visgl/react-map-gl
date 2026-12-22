@@ -9,7 +9,8 @@ import {waitForMapLoad} from '../utils/test-utils';
 
 /** A view from another library, such as deck.gl's `<Html>`, whose camera the test moves. */
 function enclosingView(hostType, longitude) {
-  let viewState = {longitude, latitude: 40, zoom: 4, bearing: 0, pitch: 0};
+  let viewState =
+    longitude === null ? null : {longitude, latitude: 40, zoom: 4, bearing: 0, pitch: 0};
   const listeners = new Set();
   return {
     hostType,
@@ -20,7 +21,14 @@ function enclosingView(hostType, longitude) {
       return () => listeners.delete(listener);
     },
     moveTo(nextLongitude) {
-      viewState = {...viewState, longitude: nextLongitude};
+      viewState = {
+        latitude: 40,
+        zoom: 4,
+        bearing: 0,
+        pitch: 0,
+        ...viewState,
+        longitude: nextLongitude
+      };
       listeners.forEach(listener => listener());
     }
   };
@@ -132,4 +140,56 @@ test('Map shares itself in MapViewContext', async () => {
 
   expect(new Set(seen).size, 'the view stays the same while the camera moves').toBe(1);
   await act(() => root.unmount());
+});
+
+/** Whether the map handles pointer input, as `interactive` sets when the map is created. */
+function isInteractive(mapRef) {
+  return Boolean(mapRef.current.getMap().dragPan.isEnabled());
+}
+
+test('Map that follows an enclosing view takes no input unless interactive is set', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  // The view has no camera yet, as before deck.gl draws its first frame
+  const view = enclosingView('deck', null);
+
+  await act(() =>
+    root.render(
+      <MapViewContext.Provider value={view}>
+        <Map ref={mapRef} />
+      </MapViewContext.Provider>
+    )
+  );
+  await waitForMapLoad(mapRef);
+  expect(isInteractive(mapRef), 'following, before the view has a camera').toBe(false);
+  await act(() => view.moveTo(-90));
+  expect(mapRef.current.getCenter().lng, 'follows once the camera arrives').toBeCloseTo(-90);
+  await act(() => root.unmount());
+});
+
+test('Map keeps interactive when it is set or the map does not follow', async () => {
+  const cases = [
+    ['interactive set', enclosingView('deck', -100), {interactive: true}],
+    [
+      'own camera',
+      enclosingView('deck', -100),
+      {initialViewState: {longitude: 0, latitude: 0, zoom: 2}}
+    ],
+    ['nested in a map', enclosingView('maplibre', -100), {}],
+    ['no enclosing view', null, {}]
+  ];
+  for (const [name, view, props] of cases) {
+    const root = createRoot(document.createElement('div'));
+    const mapRef = {current: null};
+    await act(() =>
+      root.render(
+        <MapViewContext.Provider value={view}>
+          <Map ref={mapRef} {...props} />
+        </MapViewContext.Provider>
+      )
+    );
+    await waitForMapLoad(mapRef);
+    expect(isInteractive(mapRef), name).toBe(true);
+    await act(() => root.unmount());
+  }
 });

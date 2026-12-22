@@ -548,15 +548,15 @@ Provides an interface for loading mapbox-gl's WebWorker bundle from a self-hoste
   </Map>
   ```
 
-- A `Map` with no camera props inside deck.gl's `<Html behind>` follows the deck.gl view's camera, so it needs no view state props. Set `interactive={false}`, so deck.gl's controller alone moves the camera:
+- A `Map` with no camera props inside deck.gl's `<Html behind>` follows the deck.gl view's camera, so it needs no view state props. It defaults [`interactive`](https://docs.mapbox.com/mapbox-gl-js/api/map/#map-parameters) to `false`, so deck.gl's controller alone moves the camera:
 
   ```tsx
   <Html behind viewId="minimap">
-    <Map mapStyle={MAP_STYLE} interactive={false} />
+    <Map mapStyle={MAP_STYLE} />
   </Html>
   ```
 
-  [`initialViewState`](#initialviewstate) or the camera props, such as [`longitude`](#longitude), turn this off. A `Map` nested in another `Map` doesn't follow it.
+  [`initialViewState`](#initialviewstate) or the camera props, such as [`longitude`](#longitude), turn this off. An `interactive` prop overrides the default. A `Map` nested in another `Map` doesn't follow it.
 
 ## Methods
 
