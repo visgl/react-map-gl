@@ -78,3 +78,32 @@ test('Source/Layer', async () => {
 
   await act(() => root.unmount());
 });
+
+test('Layer#reset zoom range', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const mapStyle = {version: 8, sources: {}, layers: []};
+  const renderLayer = zoomRange =>
+    act(() =>
+      root.render(
+        <Map ref={mapRef} mapLib={import('mapbox-gl-v1')} mapStyle={mapStyle}>
+          <Layer id="my-layer" type="background" {...zoomRange} />
+        </Map>
+      )
+    );
+  const isHidden = zoom => mapRef.current.getMap().style.getLayer('my-layer').isHidden(zoom);
+
+  await renderLayer({minzoom: 5, maxzoom: 10});
+  await waitForMapLoad(mapRef);
+  expect(isHidden(4), 'hidden below minzoom').toBe(true);
+  expect(isHidden(11), 'hidden above maxzoom').toBe(true);
+
+  await renderLayer({maxzoom: 10});
+  expect(isHidden(4), 'minzoom is reset').toBe(false);
+  expect(isHidden(11), 'maxzoom is kept').toBe(true);
+
+  await renderLayer({});
+  expect(isHidden(11), 'maxzoom is reset').toBe(false);
+
+  await act(() => root.unmount());
+});
