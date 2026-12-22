@@ -2,6 +2,10 @@
 
 # Version 8.2
 
+## v8.2.0-beta.2 (Dec 21, 2026)
+
+- feat: default interactive to false for a Map that follows another library's view (#2655)
+
 ## v8.2.0-beta.1 (Dec 20, 2026)
 
 - feat: share Map with deck.gl through MapViewContext (#2646)
