@@ -376,6 +376,9 @@ export default class Mapbox {
   /* eslint-enable complexity,max-statements */
 
   recycle() {
+    // The children of the map, such as a Source that terrain uses, are removed after this. Drop
+    // the terrain prop so that style events do not set the terrain again in the meantime.
+    this.props = {...this.props, terrain: undefined};
     Mapbox.savedMaps.push(this);
   }
 

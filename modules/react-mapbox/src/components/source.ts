@@ -119,6 +119,11 @@ export function Source(props: SourceProps) {
               }
             }
           }
+          // Terrain that uses the source also blocks its removal, such as the terrain prop of a
+          // reused map
+          if (map.getTerrain?.()?.source === id) {
+            map.setTerrain(null);
+          }
           removeSource(map, id);
         }
       };
