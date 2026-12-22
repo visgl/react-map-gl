@@ -51,6 +51,10 @@ const CAMERA_PROPS = ['longitude', 'latitude', 'zoom', 'bearing', 'pitch', 'padd
  * Follows the camera of an enclosing view from another library, such as deck.gl's
  * `<Html behind>`, when the map has no camera of its own. A `viewState`, `initialViewState`
  * or camera prop, such as `zoom`, takes precedence.
+ *
+ * A following map defaults `interactive` to `false`, so only the view's own controller moves the
+ * camera. The map reads `interactive` once, when it is created, which can be before the view has a
+ * camera, so following is decided from the view alone.
  */
 function withEnclosingCamera(
   props: MapProps,
@@ -59,7 +63,6 @@ function withEnclosingCamera(
 ): MapProps {
   if (
     !view ||
-    !viewState ||
     MAP_HOST_TYPES.includes(view.hostType) ||
     props.viewState ||
     props.initialViewState ||
@@ -67,7 +70,11 @@ function withEnclosingCamera(
   ) {
     return props;
   }
-  return {...props, viewState};
+  const following: MapProps = {...props, interactive: props.interactive ?? false};
+  if (viewState) {
+    following.viewState = viewState;
+  }
+  return following;
 }
 
 function _Map(inputProps: MapProps, ref: React.Ref<MapRef>) {
