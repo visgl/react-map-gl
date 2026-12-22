@@ -165,8 +165,10 @@ test('Map shares itself in MapViewContext', async () => {
 });
 
 /** Whether the map handles pointer input, as `interactive` sets when the map is created. */
-function isInteractive(mapRef) {
-  return Boolean(mapRef.current.getMap().dragPan.isEnabled());
+/** Whether the map takes drags, and whether its canvas is a tab stop for keyboard input. */
+function getInput(mapRef) {
+  const map = mapRef.current.getMap();
+  return {dragPan: Boolean(map.dragPan.isEnabled()), tabStop: map.getCanvas().tabIndex >= 0};
 }
 
 test('Map that follows an enclosing view takes no input unless interactive is set', async () => {
@@ -183,9 +185,11 @@ test('Map that follows an enclosing view takes no input unless interactive is se
     )
   );
   await waitForMapLoad(mapRef);
-  expect(isInteractive(mapRef), 'following, before the view has a camera').toBe(false);
+  const noInput = {dragPan: false, tabStop: false};
+  expect(getInput(mapRef), 'following, before the view has a camera').toEqual(noInput);
   await act(() => view.moveTo(-90));
   expect(mapRef.current.getCenter().lng, 'follows once the camera arrives').toBeCloseTo(-90);
+  expect(getInput(mapRef), 'following, after the camera arrives').toEqual(noInput);
   await act(() => root.unmount());
 });
 
@@ -216,7 +220,7 @@ test('Map keeps interactive when it is set or the map does not follow', async ()
       )
     );
     await waitForMapLoad(mapRef);
-    expect(isInteractive(mapRef), name).toBe(true);
+    expect(getInput(mapRef), name).toEqual({dragPan: true, tabStop: true});
     await act(() => root.unmount());
   }
 });
