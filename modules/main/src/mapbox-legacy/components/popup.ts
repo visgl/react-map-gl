@@ -33,6 +33,9 @@ type PopupInstance = _PopupInstance & {
   options: PopupOptions;
 };
 
+/** The library's own default, which `setMaxWidth(undefined)` does not go back to */
+const DEFAULT_MAX_WIDTH = '240px';
+
 /* eslint-disable complexity,max-statements */
 export const Popup = memo(
   forwardRef((props: PopupProps, ref: React.Ref<PopupInstance>) => {
@@ -41,6 +44,7 @@ export const Popup = memo(
       return document.createElement('div');
     }, []);
     const thisRef = useRef({props});
+    const oldProps = thisRef.current.props;
     thisRef.current.props = props;
 
     const popup = useMemo(() => {
@@ -84,10 +88,14 @@ export const Popup = memo(
       }
       if (props.offset && !deepEqual(popup.options.offset, props.offset)) {
         popup.setOffset(props.offset);
+      } else if (!props.offset && oldProps.offset) {
+        popup.setOffset(undefined);
       }
-      if (popup.options.anchor !== props.anchor || popup.options.maxWidth !== props.maxWidth) {
+      const maxWidth =
+        props.maxWidth ?? (oldProps.maxWidth ? DEFAULT_MAX_WIDTH : popup.options.maxWidth);
+      if (popup.options.anchor !== props.anchor || popup.options.maxWidth !== maxWidth) {
         popup.options.anchor = props.anchor;
-        popup.setMaxWidth(props.maxWidth);
+        popup.setMaxWidth(maxWidth);
       }
       if (popup.options.className !== props.className) {
         const prevClassList = getClassList(popup.options.className);

@@ -76,3 +76,43 @@ test('Popup', async () => {
 
   await act(() => root.unmount());
 });
+
+test('Popup resets offset and maxWidth to the defaults when the props are removed', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const popupRef = {current: null};
+  const render = props =>
+    act(() =>
+      root.render(
+        <Map ref={mapRef} mapLib={import('mapbox-gl-v1')}>
+          <Popup ref={popupRef} longitude={-122} latitude={38} anchor="top" {...props}>
+            You are here
+          </Popup>
+        </Map>
+      )
+    );
+
+  await render({});
+  await waitForMapLoad(mapRef);
+  const popup = popupRef.current;
+  const {style} = popup.getElement();
+  const {maxWidth} = style;
+  expect(maxWidth, 'default maxWidth is applied').toBe('240px');
+
+  await render({offset: 10, maxWidth: '100px'});
+  expect(popup.options.offset, 'offset is updated').toBe(10);
+  expect(style.maxWidth, 'maxWidth is updated').toBe('100px');
+
+  await render({});
+  expect(popup.options.offset, 'offset is reset').toBeFalsy();
+  expect(style.maxWidth, 'maxWidth is reset').toBe(maxWidth);
+
+  // Values set on the instance are kept when the props were never given
+  popup.setOffset(5);
+  popup.setMaxWidth('300px');
+  await render({anchor: 'bottom'});
+  expect(popup.options.offset, 'instance offset is kept').toBe(5);
+  expect(style.maxWidth, 'instance maxWidth is kept').toBe('300px');
+
+  await act(() => root.unmount());
+});
