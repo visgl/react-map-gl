@@ -114,5 +114,14 @@ test('Popup resets offset and maxWidth to the defaults when the props are remove
   expect(popup.options.offset, 'instance offset is kept').toBe(5);
   expect(style.maxWidth, 'instance maxWidth is kept').toBe('300px');
 
+  // Props removed while the popup is closed are reset once it is open again
+  await render({offset: 10, maxWidth: '100px'});
+  popup.remove();
+  await render({});
+  popup.addTo(mapRef.current.getMap());
+  await render({anchor: 'left'});
+  expect(popup.options.offset, 'offset is reset after reopening').toBeFalsy();
+  expect(popup.options.maxWidth, 'maxWidth is reset after reopening').toBe(maxWidth);
+
   await act(() => root.unmount());
 });

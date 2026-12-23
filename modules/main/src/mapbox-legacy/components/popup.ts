@@ -44,8 +44,9 @@ export const Popup = memo(
       return document.createElement('div');
     }, []);
     const thisRef = useRef({props});
-    const oldProps = thisRef.current.props;
     thisRef.current.props = props;
+    /** The props last applied to the popup. Updates are skipped while it is closed */
+    const appliedPropsRef = useRef(props);
 
     const popup = useMemo(() => {
       const options = {...props};
@@ -83,6 +84,7 @@ export const Popup = memo(
     useImperativeHandle(ref, () => popup, []);
 
     if (popup.isOpen()) {
+      const oldProps = appliedPropsRef.current;
       if (popup.getLngLat().lng !== props.longitude || popup.getLngLat().lat !== props.latitude) {
         popup.setLngLat([props.longitude, props.latitude]);
       }
@@ -113,6 +115,7 @@ export const Popup = memo(
         }
         popup.options.className = props.className;
       }
+      appliedPropsRef.current = props;
     }
 
     return createPortal(props.children, container);
