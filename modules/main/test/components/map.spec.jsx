@@ -57,6 +57,36 @@ test('Map', async () => {
   await act(() => root.unmount());
 });
 
+test('Map calls onStyleImageMissing', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const missingImages = [];
+  const mapStyle = {
+    version: 8,
+    sources: {point: {type: 'geojson', data: {type: 'Point', coordinates: [0, 0]}}},
+    layers: [{id: 'icon', type: 'symbol', source: 'point', layout: {'icon-image': 'marker'}}]
+  };
+
+  await act(() =>
+    root.render(
+      <Map
+        ref={mapRef}
+        mapLib={import('mapbox-gl-v1')}
+        mapStyle={mapStyle}
+        onStyleImageMissing={e => {
+          missingImages.push(e.id);
+          e.target.addImage(e.id, {width: 1, height: 1, data: new Uint8Array(4)});
+        }}
+      />
+    )
+  );
+  await waitForMapLoad(mapRef);
+  await expect.poll(() => missingImages).toEqual(['marker']);
+  expect(mapRef.current.getMap().hasImage('marker'), 'the callback adds the image').toBe(true);
+
+  await act(() => root.unmount());
+});
+
 test('Map#uncontrolled', async () => {
   await actUntil(resolveTest => {
     const root = createRoot(document.createElement('div'));

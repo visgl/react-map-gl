@@ -432,6 +432,10 @@ Called when the map's style loads or changes. See [MapDataEvent](https://docs.ma
 
 Called when one of the map's sources loads or changes, including if a tile belonging to a source loads or changes. See [MapDataEvent](https://docs.mapbox.com/mapbox-gl-js/api/events/#mapdataevent) for more information.
 
+#### `onStyleImageMissing`: (event: [MapStyleImageMissingEvent](./types.md#mapstyleimagemissingevent)) => void {#onstyleimagemissing}
+
+Called when an icon or pattern in the style needs an image that the map does not have. Use it to add the image with `event.target.addImage(event.id, image)`. See [styleimagemissing](https://docs.mapbox.com/mapbox-gl-js/api/map/#map.event:styleimagemissing) for more information.
+
 ### Other options
 
 The following props, along with any options of the `Map` class ([Mapbox](https://docs.mapbox.com/mapbox-gl-js/api/map/) | [Maplibre](https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapOptions/)) not listed above, can be specified to construct the underlying `Map` instance.

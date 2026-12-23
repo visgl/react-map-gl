@@ -260,6 +260,14 @@ An object with the following fields:
 
 See [MapDataEvent](https://docs.mapbox.com/mapbox-gl-js/api/events/#mapdataevent).
 
+#### MapStyleImageMissingEvent
+
+An object with the following fields:
+
+- `type`: 'styleimagemissing'
+- `target`: [Map](https://docs.mapbox.com/mapbox-gl-js/api/map/)
+- `id`: string - the id of the missing image
+
 #### ErrorEvent
 
 An object with the following fields:

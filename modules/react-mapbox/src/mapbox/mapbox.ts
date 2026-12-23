@@ -143,6 +143,7 @@ const otherEvents = {
   data: 'onData',
   styledata: 'onStyleData',
   sourcedata: 'onSourceData',
+  styleimagemissing: 'onStyleImageMissing',
   error: 'onError'
 };
 const settingNames = [
