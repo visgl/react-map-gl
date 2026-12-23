@@ -25,6 +25,9 @@ export type PopupProps = PopupOptions & {
   children?: React.ReactNode;
 };
 
+/** The library's own default, which `setMaxWidth(undefined)` does not go back to */
+const DEFAULT_MAX_WIDTH = '240px';
+
 /* eslint-disable complexity,max-statements */
 export const Popup = memo(
   forwardRef((props: PopupProps, ref: React.Ref<PopupInstance>) => {
@@ -74,12 +77,14 @@ export const Popup = memo(
       if (popup.getLngLat().lng !== props.longitude || popup.getLngLat().lat !== props.latitude) {
         popup.setLngLat([props.longitude, props.latitude]);
       }
-      if (props.offset && !deepEqual(oldProps.offset, props.offset)) {
-        popup.setOffset(props.offset);
+      if (!deepEqual(oldProps.offset, props.offset)) {
+        popup.setOffset(props.offset ?? undefined);
       }
       if (oldProps.anchor !== props.anchor || oldProps.maxWidth !== props.maxWidth) {
         popup.options.anchor = props.anchor;
-        popup.setMaxWidth(props.maxWidth);
+        popup.setMaxWidth(
+          props.maxWidth ?? (oldProps.maxWidth ? DEFAULT_MAX_WIDTH : popup.options.maxWidth)
+        );
       }
       const classNameDiff = compareClassNames(oldProps.className, props.className);
       if (classNameDiff) {
