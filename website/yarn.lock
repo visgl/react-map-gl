@@ -4081,9 +4081,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@vis.gl/docusaurus-website@npm:1.0.0-alpha.23":
-  version: 1.0.0-alpha.23
-  resolution: "@vis.gl/docusaurus-website@npm:1.0.0-alpha.23"
+"@vis.gl/docusaurus-website@npm:^1.0.3":
+  version: 1.0.3
+  resolution: "@vis.gl/docusaurus-website@npm:1.0.3"
   dependencies:
     "@cmfcmf/docusaurus-search-local": "npm:^1.0.0"
     "@docusaurus/plugin-client-redirects": "npm:^3.0.0"
@@ -4102,7 +4102,7 @@ __metadata:
     react-dom: "*"
   bin:
     ocular-doc-headers: scripts/doc-headers.js
-  checksum: 10c0/4b5248dd3b1578a2ee19e6e420c9beebbb2dcd0d9dd881dedf6c7999c003ec52bd70b7eab2408f6a7bf972926d7b58bc8ab5abfbf1212044963669efb5c540c3
+  checksum: 10c0/43918d86dd70ce6474305c826522386b1d1762334343b0b635c28f14bf228588dd1883e13aa5306f6d3fce760b41f9ca9fe34d4437cdf9a3480917ecd68c6515
   languageName: node
   linkType: hard
 
@@ -11321,7 +11321,7 @@ __metadata:
     "@maplibre/maplibre-gl-geocoder": "npm:^1.5.0"
     "@turf/area": "npm:^6.5.0"
     "@turf/bbox": "npm:^6.5.0"
-    "@vis.gl/docusaurus-website": "npm:1.0.0-alpha.23"
+    "@vis.gl/docusaurus-website": "npm:^1.0.3"
     copy-webpack-plugin: "npm:^11.0.0"
     d3-array: "npm:^3.1.1"
     d3-scale: "npm:^4.0.2"
