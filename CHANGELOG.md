@@ -2,6 +2,17 @@
 
 # Version 8.2
 
+## v8.2.0 (Dec 24, 2026)
+
+- `Map` works with deck.gl 10 without extra code:
+  + `DeckGL` inside `Map` draws its layers on that map automatically.
+  + `Map` inside deck.gl's `<Html behind>` follows deck.gl's camera.
+- A GeoJSON `Source` sends data to the map only when `data` changes.
+- Removing the `terrain` or `maxBounds` prop clears it from the map.
+- Maps come back when a React `Activity` becomes visible again.
+
+Some changes may need updates to your code. See the [upgrade guide](https://visgl.github.io/react-map-gl/docs/upgrade-guide#upgrading-to-v82).
+
 ## v8.2.0-beta.2 (Dec 21, 2026)
 
 - feat: default interactive to false for a Map that follows another library's view (#2655)
