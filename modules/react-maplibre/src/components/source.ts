@@ -37,19 +37,15 @@ function updateSource(source: AnySourceImplementation, props: SourceProps, prevP
   assert(props.id === prevProps.id, 'source id changed');
   assert(props.type === prevProps.type, 'source type changed');
 
-  let changedKey = '';
-  let changedKeyCount = 0;
   const changedKeys: string[] = [];
 
   for (const key in props) {
     if (key !== 'children' && key !== 'id' && !deepEqual(prevProps[key], props[key])) {
-      changedKey = key;
-      changedKeyCount++;
       changedKeys.push(key);
     }
   }
 
-  if (!changedKeyCount) {
+  if (!changedKeys.length) {
     return;
   }
 
@@ -71,22 +67,24 @@ function updateSource(source: AnySourceImplementation, props: SourceProps, prevP
       coordinates: props.coordinates
     });
   } else {
-    switch (changedKey) {
-      case 'coordinates':
-        // @ts-ignore
-        source.setCoordinates?.(props.coordinates);
-        break;
-      case 'url':
-        // @ts-ignore
-        source.setUrl?.(props.url);
-        break;
-      case 'tiles':
-        // @ts-ignore
-        source.setTiles?.(props.tiles);
-        break;
-      default:
-        // eslint-disable-next-line
-        console.warn(`Unable to update <Source> prop: ${changedKey}`);
+    for (const key of changedKeys) {
+      switch (key) {
+        case 'coordinates':
+          // @ts-ignore
+          source.setCoordinates?.(props.coordinates);
+          break;
+        case 'url':
+          // @ts-ignore
+          source.setUrl?.(props.url);
+          break;
+        case 'tiles':
+          // @ts-ignore
+          source.setTiles?.(props.tiles);
+          break;
+        default:
+          // eslint-disable-next-line
+          console.warn(`Unable to update <Source> prop: ${key}`);
+      }
     }
   }
 }
