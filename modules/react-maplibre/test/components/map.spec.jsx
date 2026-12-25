@@ -102,6 +102,69 @@ test('Map recreates its instance when an Activity becomes visible again', async 
   await act(() => root.unmount());
 });
 
+test('Map reuses a map across two Activity containers', async () => {
+  const rootContainer = document.createElement('div');
+  document.body.appendChild(rootContainer);
+  const errors = [];
+  const root = createRoot(rootContainer, {onUncaughtError: error => errors.push(error)});
+  const mapLib = await import('maplibre-gl');
+  const refs = [{current: null}, {current: null}];
+  const mapStyle = {version: 8, sources: {}, layers: []};
+  const style = {width: 400, height: 300};
+  const actEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+
+  function Switcher() {
+    const [active, setActive] = React.useState(0);
+    return (
+      <>
+        <button onClick={() => setActive(index => 1 - index)}>Switch</button>
+        {refs.map((ref, index) => (
+          <React.Activity key={index} mode={active === index ? 'visible' : 'hidden'}>
+            <Map
+              id={`map-${index}`}
+              ref={ref}
+              mapLib={mapLib}
+              mapStyle={mapStyle}
+              style={style}
+              reuseMaps
+            />
+          </React.Activity>
+        ))}
+      </>
+    );
+  }
+  async function waitForMap(ref) {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (errors.length || ref.current?.isStyleLoaded()) break;
+      await sleep(20);
+    }
+    expect(errors).toEqual([]);
+    expect(ref.current?.isStyleLoaded()).toBe(true);
+  }
+
+  try {
+    root.render(<Switcher />);
+    await waitForMap(refs[0]);
+    const map = refs[0].current.getMap();
+    rootContainer.querySelector('button').click();
+    await waitForMap(refs[1]);
+    expect(refs[1].current.getMap()).toBe(map);
+    expect(rootContainer.querySelector('#map-0 > [mapboxgl-children]')).toBeNull();
+    expect(rootContainer.querySelector('#map-1 > [mapboxgl-children]')).toBeTruthy();
+    rootContainer.querySelector('button').click();
+    await waitForMap(refs[0]);
+    expect(refs[0].current.getMap()).toBe(map);
+  } finally {
+    root.unmount();
+    globalThis.IS_REACT_ACT_ENVIRONMENT = actEnvironment;
+    rootContainer.remove();
+    while (Maplibre.savedMaps.length > 0) {
+      Maplibre.savedMaps.pop().destroy();
+    }
+  }
+});
+
 test('Map reconnects its children when an Activity reuses a map', async () => {
   const rootContainer = document.createElement('div');
   const root = createRoot(rootContainer);
