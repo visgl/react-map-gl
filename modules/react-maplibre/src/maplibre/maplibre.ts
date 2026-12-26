@@ -217,6 +217,9 @@ export default class Maplibre {
     const settingsChanged = this._updateSettings(props, oldProps);
     const sizeChanged = this._updateSize(props);
     const viewStateChanged = this._updateViewState(props);
+    if (viewStateChanged) {
+      this._propsedCameraUpdate = null;
+    }
     this._updateStyle(props, oldProps);
     this._updateStyleComponents(props);
     this._updateHandlers(props, oldProps);
@@ -279,6 +282,7 @@ export default class Maplibre {
         that._updateViewState(initialViewState);
       }
     }
+    that._propsedCameraUpdate = null;
     that._isReusing = false;
 
     // Simulate load event
@@ -600,7 +604,6 @@ export default class Maplibre {
     }
     e.viewState = this._propsedCameraUpdate || transformToViewState(getTransformLike(this._map));
     if (e.type === 'moveend') {
-      this._propsedCameraUpdate = null;
       // Apply controlled props that were deferred while the camera was moving.
       this._updateViewState(this.props);
     }

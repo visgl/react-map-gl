@@ -694,5 +694,11 @@ test('Map#controlled keeps the camera of the props when the map resizes', async 
   const {lng, lat} = mapRef.current.getCenter();
   expect([lng, lat, mapRef.current.getZoom()], 'camera matches the props').toEqual([-122, 38, 14]);
 
+  await act(() => {
+    mapRef.current.jumpTo({zoom: 5});
+    mapRef.current.resize();
+  });
+  expect(mapRef.current.getZoom(), 'a jump right before the resize is kept').toBe(5);
+
   await act(() => root.unmount());
 });
