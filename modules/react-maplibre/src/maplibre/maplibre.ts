@@ -183,6 +183,7 @@ export default class Maplibre {
 
   // Internal states
   private _internalUpdate: boolean = false;
+  private _isReusing: boolean = false;
   private _hoveredFeatures: MapGeoJSONFeature[] = null;
   private _propsedCameraUpdate: ViewState | null = null;
   private _styleComponents: {
@@ -265,6 +266,9 @@ export default class Maplibre {
     }
 
     // Step 4: apply new props
+    // Until initialViewState is applied, the camera is the one of the previous owner of the map.
+    // Do not report it to the new one.
+    that._isReusing = true;
     that.setProps({...props, styleDiffing: false});
     map.resize();
     const {initialViewState} = props;
@@ -275,6 +279,7 @@ export default class Maplibre {
         that._updateViewState(initialViewState);
       }
     }
+    that._isReusing = false;
 
     // Simulate load event
     if (map.isStyleLoaded()) {
@@ -595,11 +600,12 @@ export default class Maplibre {
     }
     e.viewState = this._propsedCameraUpdate || transformToViewState(getTransformLike(this._map));
     if (e.type === 'moveend') {
+      this._propsedCameraUpdate = null;
       // Apply controlled props that were deferred while the camera was moving.
       this._updateViewState(this.props);
     }
     // @ts-ignore
-    const cb = this.props[cameraEvents[e.type]];
+    const cb = !this._isReusing && this.props[cameraEvents[e.type]];
     if (cb) {
       cb(e);
     }

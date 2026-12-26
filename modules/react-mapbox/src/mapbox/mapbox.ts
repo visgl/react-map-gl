@@ -183,6 +183,7 @@ export default class Mapbox {
   // Internal states
   /** Making updates driven by React props. Do not trigger React callbacks to avoid infinite loop */
   private _internalUpdate: boolean = false;
+  private _isReusing: boolean = false;
   // Whether the map's terrain was set by the terrain prop, so removing the prop clears it
   private _isTerrainFromProps: boolean = false;
   /** Map is currently rendering */
@@ -271,6 +272,9 @@ export default class Mapbox {
     map._container = container;
 
     // Step 4: apply new props
+    // Until initialViewState is applied, the camera is the one of the previous owner of the map.
+    // Do not report it to the new one.
+    that._isReusing = true;
     that.setProps({...props, styleDiffing: false});
     map.resize();
     const {initialViewState} = props;
@@ -281,6 +285,7 @@ export default class Mapbox {
         that._updateViewState(initialViewState, false);
       }
     }
+    that._isReusing = false;
 
     // Simulate load event
     if (map.isStyleLoaded()) {
@@ -649,7 +654,7 @@ export default class Mapbox {
   _onCameraEvent = (e: ViewStateChangeEvent) => {
     if (!this._internalUpdate) {
       // @ts-ignore
-      const cb = this.props[cameraEvents[e.type]];
+      const cb = !this._isReusing && this.props[cameraEvents[e.type]];
       const tr = this._proxyTransform;
       if (cb) {
         e.viewState = transformToViewState(tr.$proposedTransform ?? tr);
