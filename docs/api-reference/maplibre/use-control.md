@@ -81,6 +81,29 @@ Returns:
 
 [IControl](./types.md#icontrol) - the control instance from `onCreate`.
 
+## Accessing the control after it mounts
+
+In development, [React Strict Mode](https://react.dev/reference/react/useMemo#my-calculation-runs-twice-on-every-re-render) can call `onCreate` twice and discard one result. Writing to a ref inside `onCreate` can leave the ref pointing to a control that was never added to the map.
+
+Use the control returned by `useControl`. For example, to let a parent call `draw.add()`, set the parent's ref in `onAdd` and clear it in `onRemove`:
+
+```tsx
+function DrawControl({drawRef}: {drawRef: {current: MapboxDraw | null}}) {
+  const draw = useControl<MapboxDraw>(
+    () => new MapboxDraw(),
+    () => {
+      drawRef.current = draw;
+    },
+    () => {
+      drawRef.current = null;
+    }
+  );
+
+  return null;
+}
+```
+
+Pass both callbacks. With only one callback after `onCreate`, `useControl` treats it as `onRemove`.
 
 ## Source
 
