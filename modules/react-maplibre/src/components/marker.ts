@@ -32,7 +32,7 @@ export type MarkerProps = MarkerOptions & {
 export const Marker = memo(
   forwardRef((props: MarkerProps, ref: React.Ref<MarkerInstance>) => {
     const {map, mapLib} = useContext(MapContext);
-    const thisRef = useRef({props});
+    const thisRef = useRef({props, isDragging: false});
 
     const marker: MarkerInstance = useMemo(() => {
       let hasChildren = false;
@@ -58,6 +58,7 @@ export const Marker = memo(
       });
 
       mk.on('dragstart', e => {
+        thisRef.current.isDragging = true;
         const evt = e as MarkerDragEvent;
         evt.lngLat = marker.getLngLat();
         thisRef.current.props.onDragStart?.(evt);
@@ -68,6 +69,7 @@ export const Marker = memo(
         thisRef.current.props.onDrag?.(evt);
       });
       mk.on('dragend', e => {
+        thisRef.current.isDragging = false;
         const evt = e as MarkerDragEvent;
         evt.lngLat = marker.getLngLat();
         thisRef.current.props.onDragEnd?.(evt);
@@ -81,6 +83,8 @@ export const Marker = memo(
 
       return () => {
         marker.remove();
+        // Removing the marker in the middle of a drag does not fire dragend
+        thisRef.current.isDragging = false;
       };
     }, []);
 
@@ -103,7 +107,17 @@ export const Marker = memo(
     useImperativeHandle(ref, () => marker, []);
 
     const oldProps = thisRef.current.props;
-    if (marker.getLngLat().lng !== longitude || marker.getLngLat().lat !== latitude) {
+    // Without onDrag, the app only learns the new position when the drag ends. Until then,
+    // unchanged coordinates are out of date and must not move the marker back.
+    const keepDragPosition =
+      thisRef.current.isDragging &&
+      !props.onDrag &&
+      oldProps.longitude === longitude &&
+      oldProps.latitude === latitude;
+    if (
+      !keepDragPosition &&
+      (marker.getLngLat().lng !== longitude || marker.getLngLat().lat !== latitude)
+    ) {
       marker.setLngLat([longitude, latitude]);
     }
     if (offset && !arePointsEqual(marker.getOffset(), offset)) {
