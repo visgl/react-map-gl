@@ -103,6 +103,8 @@ export type ViewStateChangeEvent = MapEventOf<
   | 'pitch'
   | 'pitchend'
 > & {
+  // MapEventOf drops originalEvent when the event union includes void payloads.
+  originalEvent?: MouseEvent | TouchEvent | WheelEvent;
   viewState: ViewState;
 };
 
