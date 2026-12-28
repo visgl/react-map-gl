@@ -225,6 +225,7 @@ An object with the following fields:
 
 - `type`: string - Event type
 - `target`: [Map](https://docs.mapbox.com/mapbox-gl-js/api/map/)
+- `originalEvent?`: [MouseEvent](https://developer.mozilla.org/en-US/docs/Web/API/MouseEvent) | [TouchEvent](https://developer.mozilla.org/en-US/docs/Web/API/TouchEvent) | [WheelEvent](https://developer.mozilla.org/en-US/docs/Web/API/WheelEvent) - the input event that triggered the change. Programmatic transitions may omit it.
 - `viewState`: [ViewState](#viewstate) - the next view state that the camera wants to change to based on user input or transition.
 
 #### MapBoxZoomEvent
