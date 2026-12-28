@@ -63,6 +63,6 @@ You can implement a custom HTML or SVG overlay on top of the map that redraws wh
 
 For more feature rich and performant data visualization overlay use cases, you may consider using other visualization libraries. react-map-gl is part of the [vis.gl](https://www.github.com/visgl) ecosystem, a suite of high-performance data visualization tools for the Web.
 
-- [deck.gl](https://deck.gl) - WebGL-powered framework for the visualization of large datasets.
+- [deck.gl](https://deck.gl) - GPU-powered framework for the visualization of large datasets. To draw deck.gl layers over a `Map`, see "Using with deck.gl" for [MapLibre](../api-reference/maplibre/map.md#using-with-deckgl) and [Mapbox](../api-reference/mapbox/map.md#using-with-deckgl).
 - [loaders.gl](https://loaders.gl) - loaders for file formats focused on visualization of big data, including point clouds, 3D geometries, images, geospatial formats as well as tabular data.
 - [nebula.gl](https://nebula.gl) - 3D-enabled GeoJSON editing based on deck.gl and React.

@@ -85,10 +85,10 @@ Default: `true`
 
 Enable diffing when `mapStyle` changes. If `false`, force a 'full' update, removing the current style and building the given one instead of attempting a diff-based update.
 
-#### `terrain`: [Terrain](./types.md#terrain) {#terrain}
+#### `terrain`: [Terrain](./types.md#terrain)|null {#terrain}
 
 Terrain property of the style. Must conform to the [Terrain Style Specification](https://docs.mapbox.com/mapbox-gl-js/style-spec/terrain/).
-If `undefined` is provided, removes terrain from the map.
+If `null` is provided, or the prop is removed, removes terrain from the map.
 
 ### Camera options
 
@@ -533,6 +533,30 @@ The number of web workers instantiated on a page with mapbox-gl maps.
 #### `workerUrl`: string {#workerurl}
 
 Provides an interface for loading mapbox-gl's WebWorker bundle from a self-hosted URL. This is useful if your site needs to operate in a strict CSP (Content Security Policy) environment wherein you are not allowed to load JavaScript code from a Blob URL, which is default behavior.
+
+## Using with deck.gl
+
+`Map` shares itself, and reads an enclosing view, through `MapViewContext` from [`@vis.gl/react-fiber/context`](https://github.com/visgl/react-fiber/blob/master/docs/map-view-context.md). With deck.gl 10, neither side needs the other's state passed in.
+
+- A deck.gl map root inside `Map` finds the map, so it needs no `map` prop:
+
+  ```tsx
+  import {DeckGL} from '@deck.gl/react/mapbox';
+
+  <Map mapStyle={MAP_STYLE} initialViewState={INITIAL_VIEW_STATE}>
+    <DeckGL layers={layers} />
+  </Map>
+  ```
+
+- A `Map` with no camera props inside deck.gl's `<Html behind>` follows the deck.gl view's camera, so it needs no view state props. It defaults [`interactive`](https://docs.mapbox.com/mapbox-gl-js/api/map/#map-parameters) to `false`, so deck.gl's controller alone moves the camera:
+
+  ```tsx
+  <Html behind viewId="minimap">
+    <Map mapStyle={MAP_STYLE} />
+  </Html>
+  ```
+
+  [`initialViewState`](#initialviewstate) or the camera props, such as [`longitude`](#longitude), turn this off. An `interactive` prop overrides the default. A `Map` nested in another `Map` doesn't follow it.
 
 ## Methods
 

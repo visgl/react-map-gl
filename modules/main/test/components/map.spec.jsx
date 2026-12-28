@@ -5,7 +5,8 @@ import {createRoot} from 'react-dom/client';
 import {act} from 'react-dom/test-utils';
 import {expect, test} from 'vitest';
 
-import {waitForMapLoad, actUntil} from '../utils/test-utils';
+import {waitForMapLoad, actUntil, sleep} from '../utils/test-utils';
+import Mapbox from '../../src/mapbox-legacy/mapbox/mapbox';
 
 test('Map', async () => {
   expect(Map, 'Map is defined').toBeTruthy();
@@ -214,4 +215,117 @@ test('Map#controlled#delayed-update', async () => {
 
     root.render(<App />);
   });
+});
+
+// Terrain needs Mapbox GL v2; v1 has no setTerrain
+const EMPTY_IMAGE =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+const dem = {type: 'raster-dem', tiles: [EMPTY_IMAGE], tileSize: 256};
+
+function renderTerrainMap(root, mapRef, props) {
+  return act(() =>
+    root.render(
+      <Map
+        ref={mapRef}
+        mapLib={import('mapbox-gl-v2')}
+        mapboxAccessToken={import.meta.env.VITE_MAPBOX_TOKEN}
+        {...props}
+      />
+    )
+  );
+}
+
+test('Map removes terrain when the prop is removed', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const mapStyle = {version: 8, sources: {dem}, layers: []};
+  const terrain = {source: 'dem', exaggeration: 1.5};
+
+  await renderTerrainMap(root, mapRef, {mapStyle, terrain});
+  await waitForMapLoad(mapRef);
+  const map = mapRef.current.getMap();
+  expect(map.getTerrain(), 'terrain is set').toEqual(terrain);
+
+  await renderTerrainMap(root, mapRef, {mapStyle, terrain: undefined});
+  expect(map.getTerrain(), 'terrain is cleared by undefined').toBeFalsy();
+
+  await renderTerrainMap(root, mapRef, {mapStyle, terrain});
+  expect(map.getTerrain(), 'terrain is set again').toEqual(terrain);
+  await renderTerrainMap(root, mapRef, {mapStyle});
+  expect(map.getTerrain(), 'terrain is cleared when the prop is omitted').toBeFalsy();
+
+  await renderTerrainMap(root, mapRef, {mapStyle, terrain});
+  await renderTerrainMap(root, mapRef, {mapStyle, terrain: null});
+  expect(map.getTerrain(), 'terrain is cleared by null').toBeFalsy();
+
+  await act(() => root.unmount());
+});
+
+test('Map clears prop terrain removed while the style is loading', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const mapStyle = {version: 8, sources: {dem}, layers: []};
+  const terrain = {source: 'dem', exaggeration: 1.5};
+
+  await renderTerrainMap(root, mapRef, {mapStyle, terrain});
+  await waitForMapLoad(mapRef);
+  const map = mapRef.current.getMap();
+  expect(map.getTerrain(), 'terrain is set').toEqual(terrain);
+
+  // Sources still loading tiles make isStyleLoaded() false
+  const isStyleLoaded = map.isStyleLoaded;
+  map.isStyleLoaded = () => false;
+  await renderTerrainMap(root, mapRef, {mapStyle});
+  expect(map.getTerrain(), 'the removal waits for the style').toEqual(terrain);
+
+  map.isStyleLoaded = isStyleLoaded;
+  // Adding a layer fires styledata
+  await act(() => map.addLayer({id: 'background', type: 'background'}));
+  await act(() => sleep(50));
+  expect(map.getTerrain(), 'terrain is cleared once the style loads').toBeFalsy();
+
+  await act(() => root.unmount());
+});
+
+test('Map keeps the terrain of a new style when the prop is removed with it', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const styleTerrain = {source: 'dem2', exaggeration: 3};
+  const styleA = {version: 8, sources: {dem}, layers: []};
+  const styleB = {version: 8, sources: {dem2: dem}, layers: [], terrain: styleTerrain};
+  const terrain = {source: 'dem', exaggeration: 1.5};
+
+  await renderTerrainMap(root, mapRef, {mapStyle: styleA, terrain});
+  await waitForMapLoad(mapRef);
+  const map = mapRef.current.getMap();
+  expect(map.getTerrain(), 'terrain is set').toEqual(terrain);
+
+  await renderTerrainMap(root, mapRef, {mapStyle: styleB});
+  await act(() => sleep(300));
+  expect(map.getTerrain(), 'the new style keeps its terrain').toEqual(styleTerrain);
+
+  await act(() => root.unmount());
+});
+
+test('Map clears prop terrain on a reused map', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const mapStyle = {version: 8, sources: {dem}, layers: []};
+  const terrain = {source: 'dem', exaggeration: 1.5};
+
+  await renderTerrainMap(root, mapRef, {key: 'first', reuseMaps: true, mapStyle, terrain});
+  await waitForMapLoad(mapRef);
+  const reused = mapRef.current.getMap();
+  expect(reused.getTerrain(), 'terrain is set').toEqual(terrain);
+  await act(() => root.render(<div />));
+  await renderTerrainMap(root, mapRef, {key: 'second', reuseMaps: true, mapStyle});
+  await waitForMapLoad(mapRef);
+  await act(() => sleep(300));
+  expect(mapRef.current.getMap(), 'the map is reused').toBe(reused);
+  expect(reused.getTerrain(), 'a reused map does not keep the previous terrain').toBeFalsy();
+
+  await act(() => root.unmount());
+  while (Mapbox.savedMaps.length > 0) {
+    Mapbox.savedMaps.pop().destroy();
+  }
 });
