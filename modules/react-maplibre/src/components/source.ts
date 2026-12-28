@@ -138,16 +138,17 @@ export function Source(props: SourceProps) {
   }
   propsRef.current = props;
 
-  return (
-    (source &&
-      React.Children.map(
-        props.children,
-        child =>
-          child &&
-          cloneElement(child, {
-            source: id
-          })
-      )) ||
-    null
-  );
+  return source ? renderChildren(props.children, id) : null;
+}
+
+function renderChildren(children: React.ReactNode, id: string): React.ReactNode {
+  return React.Children.map(children, child => {
+    if (!React.isValidElement<{children?: React.ReactNode; source?: string}>(child)) {
+      return child;
+    }
+    if (child.type === React.Fragment) {
+      return cloneElement(child, {}, renderChildren(child.props.children, id));
+    }
+    return cloneElement(child, {source: id});
+  });
 }

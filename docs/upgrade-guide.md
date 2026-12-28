@@ -1,5 +1,29 @@
 # Upgrade Guide
 
+## Upgrading to v8.2
+
+- In `react-map-gl/maplibre` and `react-map-gl/mapbox`, a GeoJSON `Source` sends `data` to the map only when `data` changes. This applies if you change another option of a mounted GeoJSON `Source`, such as `tolerance`, `buffer` or `maxzoom`. The map reads these options only when it adds the source, so give the `Source` a `key` that changes with the option ([#2622](https://github.com/visgl/react-map-gl/pull/2622)):
+
+  ```tsx
+  // Before
+  <Source id="points" type="geojson" data={data} tolerance={tolerance} />
+  // After
+  <Source key={tolerance} id="points" type="geojson" data={data} tolerance={tolerance} />
+  ```
+
+### MapLibre
+
+#### Camera limits reset to MapLibre's defaults
+
+This applies if you remove `minZoom`, `maxZoom`, `minPitch` or `maxPitch` from a `Map`, or set one to `null`. The limit now goes back to MapLibre's default, such as `-2` for `minZoom` and `60` for `maxPitch`, instead of `0` and `85`. Pass the value you want instead of removing the prop ([#2612](https://github.com/visgl/react-map-gl/pull/2612)):
+
+```tsx
+// Before
+<Map minZoom={locked ? 5 : undefined} />
+// After
+<Map minZoom={locked ? 5 : 0} />
+```
+
 ## Upgrading to v8.0
 
 - All imports from `react-map-gl` should be replaced with one of the following endpoints:

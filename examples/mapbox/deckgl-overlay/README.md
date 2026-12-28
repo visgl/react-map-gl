@@ -12,6 +12,7 @@ npm run start
 ```
 
 Alternative to acquiring a Mapbox token, you can use `maplibre-gl` instead. Follow these steps:
-- Run `npm install maplibre-gl`
+- Run `npm install maplibre-gl @deck.gl/maplibre`
 - In the source, change all `import ... from 'react-map-gl/mapbox'` to `import ... from 'react-map-gl/maplibre'`
+- Change `import {DeckGL} from '@deck.gl/react/mapbox'` to `import {DeckGL} from '@deck.gl/react/maplibre'`
 - Change the `mapStyle` prop of `<Map>` to `"https://demotiles.maplibre.org/style.json"` or a self-hosted URL
