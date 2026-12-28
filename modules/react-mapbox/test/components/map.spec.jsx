@@ -73,6 +73,61 @@ test('Map', async () => {
   await act(() => root.unmount());
 });
 
+test('Map waits for its container when mapLib loads during Suspense', async () => {
+  const container = document.createElement('div');
+  const root = createRoot(container);
+  const mapRef = {current: null};
+  const errors = [];
+  let resolveMapLib;
+  let resolvePanel;
+  const mapLib = new Promise(resolve => {
+    resolveMapLib = resolve;
+  });
+  const Panel = React.lazy(
+    () =>
+      new Promise(resolve => {
+        resolvePanel = resolve;
+      })
+  );
+
+  const render = showPanel =>
+    act(() =>
+      root.render(
+        <React.Suspense fallback="Loading">
+          <Map
+            ref={mapRef}
+            mapLib={mapLib}
+            mapboxAccessToken={MapboxAccessToken}
+            onError={e => errors.push(e.error.message)}
+          />
+          {showPanel && <Panel />}
+        </React.Suspense>
+      )
+    );
+
+  try {
+    await render(false);
+    await render(true);
+    expect(container.textContent).toBe('Loading');
+
+    await act(async () => {
+      resolveMapLib(await import('mapbox-gl-v3'));
+    });
+    expect(errors).toEqual([]);
+    expect(container.querySelector('canvas')).toBeNull();
+
+    await act(async () => {
+      resolvePanel({default: () => null});
+    });
+    await waitForMapLoad(mapRef);
+    expect(errors).not.toContainEqual(expect.stringContaining('container'));
+    expect(mapRef.current.getContainer()).toBe(container.firstChild);
+    expect(container.querySelectorAll('canvas')).toHaveLength(1);
+  } finally {
+    await act(() => root.unmount());
+  }
+});
+
 test('Map recreates its instance when an Activity becomes visible again', async () => {
   const rootContainer = document.createElement('div');
   const root = createRoot(rootContainer);

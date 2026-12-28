@@ -82,11 +82,13 @@ function _Map(inputProps: MapProps, ref: React.Ref<MapRef>) {
   const mountedMapsContext = useContext(MountedMapsContext);
   const [mapInstance, setMapInstance] = useState<Mapbox>(null);
   const containerRef = useRef();
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   const {current: contextValue} = useRef<MapContextValue>({mapLib: null, map: null});
 
   useEffect(() => {
     const mapLib = props.mapLib;
+    const hadContainer = Boolean(containerRef.current);
     let isMounted = true;
     let mapbox: Mapbox;
 
@@ -101,6 +103,12 @@ function _Map(inputProps: MapProps, ref: React.Ref<MapRef>) {
         const mapboxgl = 'Map' in module ? module : module.default;
         if (!mapboxgl.Map) {
           throw new Error('Invalid mapLib');
+        }
+
+        // Retry on reveal if Suspense detached the container. Some renderers never attach one.
+        if (hadContainer && !containerRef.current) {
+          setLoadAttempt(attempt => attempt + 1);
+          return;
         }
 
         setGlobals(mapboxgl, props);
@@ -141,7 +149,7 @@ function _Map(inputProps: MapProps, ref: React.Ref<MapRef>) {
         setMapInstance(null);
       }
     };
-  }, []);
+  }, [loadAttempt]);
 
   useIsomorphicLayoutEffect(() => {
     if (mapInstance) {
