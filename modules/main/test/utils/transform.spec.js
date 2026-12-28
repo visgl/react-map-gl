@@ -23,6 +23,16 @@ test('applyViewStateToTransform', () => {
     padding: {left: 0, right: 0, top: 0, bottom: 0}
   });
 
+  for (const coords of [
+    {longitude: undefined, latitude: undefined},
+    {longitude: undefined, latitude: 0},
+    {longitude: 0, latitude: undefined}
+  ]) {
+    const center = tr.center;
+    expect(applyViewStateToTransform(tr, coords)).toBe(false);
+    expect(tr.center).toBe(center);
+  }
+
   changed = applyViewStateToTransform(tr, {zoom: -1});
   expect(changed, 'zoom is clamped').toBeFalsy();
 

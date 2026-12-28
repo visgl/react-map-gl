@@ -77,7 +77,7 @@ export function applyViewStateToTransform(tr: Transform, props: MapboxProps): bo
     changed = true;
     tr.padding = v.padding;
   }
-  if ('longitude' in v && 'latitude' in v) {
+  if (v.longitude !== undefined && v.latitude !== undefined) {
     const center = tr.center;
     // @ts-ignore
     tr.center = new center.constructor(v.longitude, v.latitude);
