@@ -5,10 +5,10 @@ This component allows apps to create a [map layer](https://docs.mapbox.com/mapbo
 ```tsx
 import * as React from 'react';
 import Map, {Layer} from 'react-map-gl/mapbox';
-import type {FillLayer} from 'react-map-gl/mapbox';
+import type {LayerProps} from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 
-const parkLayer: FillLayer = {
+const parkLayer: LayerProps = {
   id: 'landuse_park',
   type: 'fill',
   source: 'mapbox',
