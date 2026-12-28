@@ -182,3 +182,41 @@ test('Source passes its ID to a list of layers in a fragment', async () => {
 
   await act(() => root.unmount());
 });
+
+test('Source applies tiles when another prop changes in the same render', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const mapStyle = {version: 8, sources: {}, layers: []};
+  const tilesA = ['http://localhost/a/{z}/{x}/{y}.pbf'];
+  const tilesB = ['http://localhost/b/{z}/{x}/{y}.pbf'];
+  const renderSource = (tiles, attribution) =>
+    act(() =>
+      root.render(
+        <Map
+          ref={mapRef}
+          mapLib={import('mapbox-gl-v3')}
+          mapboxAccessToken={MapboxAccessToken}
+          mapStyle={mapStyle}
+        >
+          <Source id="my-tiles" type="vector" tiles={tiles} attribution={attribution} />
+        </Map>
+      )
+    );
+
+  await renderSource(tilesA, 'A');
+  await waitForMapLoad(mapRef);
+  await act(() => sleep(100));
+  const source = mapRef.current.getSource('my-tiles');
+  expect(source, 'Source is added').toBeTruthy();
+  const setTiles = vi.spyOn(source, 'setTiles').mockReturnValue(source);
+
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  await renderSource(tilesB, 'B');
+  expect(setTiles.mock.calls, 'tiles are updated').toEqual([[tilesB]]);
+  expect(warn, 'Option that cannot be applied is reported').toHaveBeenCalledWith(
+    'Unable to update <Source> prop: attribution'
+  );
+  warn.mockRestore();
+
+  await act(() => root.unmount());
+});
