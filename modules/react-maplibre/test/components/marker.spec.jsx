@@ -99,3 +99,41 @@ test('Marker', async () => {
 
   await act(() => root.unmount());
 });
+
+test('Marker resets offset to the default when the prop is removed', async () => {
+  const root = createRoot(document.createElement('div'));
+  const pinRef = {current: null};
+  const customRef = {current: null};
+  const mapRef = {current: null};
+  const render = props =>
+    act(() =>
+      root.render(
+        <Map ref={mapRef}>
+          <Marker ref={pinRef} longitude={-122} latitude={38} {...props} />
+          <Marker ref={customRef} longitude={-122} latitude={38} {...props}>
+            <div />
+          </Marker>
+        </Map>
+      )
+    );
+
+  await render({});
+  await waitForMapLoad(mapRef);
+  const pinOffset = pinRef.current.getOffset();
+  const customOffset = customRef.current.getOffset();
+
+  await render({offset: [10, 20]});
+  expect(pinRef.current.getOffset(), 'offset is updated').toMatchObject({x: 10, y: 20});
+  expect(customRef.current.getOffset(), 'offset is updated').toMatchObject({x: 10, y: 20});
+
+  await render({});
+  expect(pinRef.current.getOffset(), 'pin offset is reset').toEqual(pinOffset);
+  expect(customRef.current.getOffset(), 'custom marker offset is reset').toEqual(customOffset);
+
+  // An offset set on the instance is kept when the prop was never given
+  pinRef.current.setOffset([5, 5]);
+  await render({rotation: 30});
+  expect(pinRef.current.getOffset(), 'instance offset is kept').toMatchObject({x: 5, y: 5});
+
+  await act(() => root.unmount());
+});

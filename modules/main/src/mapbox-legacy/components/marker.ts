@@ -27,11 +27,16 @@ export type MarkerProps = MarkerOptions & {
   children?: React.ReactNode;
 };
 
+/** The library's own offsets: its default pin points at the location, other elements are centered */
+const DEFAULT_PIN_OFFSET: [number, number] = [0, -14];
+const DEFAULT_ELEMENT_OFFSET: [number, number] = [0, 0];
+
 /* eslint-disable complexity,max-statements */
 export const Marker = memo(
   forwardRef((props: MarkerProps, ref: React.Ref<MarkerInstance>) => {
     const {map, mapLib} = useContext(MapContext);
-    const thisRef = useRef({props});
+    const thisRef = useRef({props, defaultOffset: DEFAULT_ELEMENT_OFFSET});
+    const oldProps = thisRef.current.props;
     thisRef.current.props = props;
 
     const marker: MarkerInstance = useMemo(() => {
@@ -41,6 +46,7 @@ export const Marker = memo(
           hasChildren = true;
         }
       });
+      thisRef.current.defaultOffset = hasChildren ? DEFAULT_ELEMENT_OFFSET : DEFAULT_PIN_OFFSET;
       const options = {
         ...props,
         element: hasChildren ? document.createElement('div') : null
@@ -107,6 +113,8 @@ export const Marker = memo(
     }
     if (offset && !arePointsEqual(marker.getOffset(), offset)) {
       marker.setOffset(offset);
+    } else if (!offset && oldProps.offset) {
+      marker.setOffset(thisRef.current.defaultOffset);
     }
     if (marker.isDraggable() !== draggable) {
       marker.setDraggable(draggable);
