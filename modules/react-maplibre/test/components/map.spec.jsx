@@ -1,6 +1,7 @@
 /* global setTimeout, document */
 import {expect, test} from 'vitest';
 import * as React from 'react';
+import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {act} from 'react-dom/test-utils';
 import {Map, Marker, useControl} from '@vis.gl/react-maplibre';
@@ -699,6 +700,45 @@ test('Map#controlled keeps the camera of the props when the map resizes', async 
     mapRef.current.resize();
   });
   expect(mapRef.current.getZoom(), 'a jump right before the resize is kept').toBe(5);
+
+  await act(() => root.unmount());
+});
+
+test('Map#controlled drops a proposed camera only after the camera is done changing', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  let isLocked = true;
+  let update;
+  function ControlledMap() {
+    const [viewState, setViewState] = React.useState({longitude: -100, latitude: 40, zoom: 4});
+    const [, setCount] = React.useState(0);
+    update = () => setCount(count => count + 1);
+    return (
+      <Map
+        ref={mapRef}
+        {...viewState}
+        onMoveStart={() => flushSync(update)}
+        onMove={e => !isLocked && setViewState(e.viewState)}
+      />
+    );
+  }
+
+  await act(() => root.render(<ControlledMap />));
+  await waitForMapLoad(mapRef);
+
+  await actUntil(resolve => {
+    mapRef.current.once('moveend', resolve);
+    mapRef.current.easeTo({zoom: 6, duration: 50});
+  });
+  expect(mapRef.current.getZoom(), 'the move is rejected').toBe(4);
+
+  isLocked = false;
+  await act(() => update());
+  await act(() => mapRef.current.resize());
+  expect(mapRef.current.getZoom(), 'the rejected move does not come back').toBe(4);
+
+  await act(() => mapRef.current.jumpTo({zoom: 5}));
+  expect(mapRef.current.getZoom(), 'a jump is kept if the map renders in onMoveStart').toBe(5);
 
   await act(() => root.unmount());
 });

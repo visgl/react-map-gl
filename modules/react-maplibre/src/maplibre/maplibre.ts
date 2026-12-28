@@ -186,6 +186,8 @@ export default class Maplibre {
   private _isReusing: boolean = false;
   private _hoveredFeatures: MapGeoJSONFeature[] = null;
   private _propsedCameraUpdate: ViewState | null = null;
+  // Set by a camera update, cleared by the next moveend
+  private _isCameraChanging: boolean = false;
   private _styleComponents: {
     light?: LightSpecification;
     sky?: SkySpecification;
@@ -217,7 +219,8 @@ export default class Maplibre {
     const settingsChanged = this._updateSettings(props, oldProps);
     const sizeChanged = this._updateSize(props);
     const viewStateChanged = this._updateViewState(props);
-    if (viewStateChanged) {
+    // Once the camera is done changing, a render without the proposed camera rejects it
+    if (viewStateChanged || !this._isCameraChanging) {
       this._propsedCameraUpdate = null;
     }
     this._updateStyle(props, oldProps);
@@ -604,6 +607,7 @@ export default class Maplibre {
     }
     e.viewState = this._propsedCameraUpdate || transformToViewState(getTransformLike(this._map));
     if (e.type === 'moveend') {
+      this._isCameraChanging = false;
       // Apply controlled props that were deferred while the camera was moving.
       this._updateViewState(this.props);
     }
@@ -619,6 +623,7 @@ export default class Maplibre {
       return tr;
     }
     this._propsedCameraUpdate = transformToViewState(tr);
+    this._isCameraChanging = true;
     return applyViewStateToTransform(tr, this.props);
   };
 
