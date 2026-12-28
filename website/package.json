@@ -26,7 +26,7 @@
     "@maplibre/maplibre-gl-geocoder": "^1.5.0",
     "@turf/area": "^6.5.0",
     "@turf/bbox": "^6.5.0",
-    "@vis.gl/docusaurus-website": "1.0.0-alpha.23",
+    "@vis.gl/docusaurus-website": "^1.0.3",
     "copy-webpack-plugin": "^11.0.0",
     "d3-array": "^3.1.1",
     "d3-scale": "^4.0.2",
