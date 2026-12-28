@@ -32,6 +32,9 @@ function createSource(map: MapInstance, id: string, props: SourceProps) {
   return null;
 }
 
+/** GeoJSON source props that can be updated with `GeoJSONSource.setClusterOptions` */
+const CLUSTER_OPTIONS = ['cluster', 'clusterMaxZoom', 'clusterRadius'] as const;
+
 /* eslint-disable complexity */
 function updateSource(source: AnySourceImplementation, props: SourceProps, prevProps: SourceProps) {
   assert(props.id === prevProps.id, 'source id changed');
@@ -49,18 +52,32 @@ function updateSource(source: AnySourceImplementation, props: SourceProps, prevP
     }
   }
 
-  if (!changedKeyCount) {
+  const type = props.type;
+  // Also catches cluster options that were removed from props
+  const clusterOptionsChanged =
+    type === 'geojson' && CLUSTER_OPTIONS.some(key => !deepEqual(prevProps[key], props[key]));
+
+  if (!changedKeyCount && !clusterOptionsChanged) {
     return;
   }
 
-  const type = props.type;
-
   if (type === 'geojson') {
-    // Only send data when it changed, it may have been set imperatively
+    const geojsonSource = source as GeoJSONSourceImplementation;
+    let clusterOptionsUpdated = false;
+    if (clusterOptionsChanged && 'setClusterOptions' in geojsonSource) {
+      // setClusterOptions ignores undefined values, so pass the library defaults explicitly
+      geojsonSource.setClusterOptions({
+        cluster: props.cluster ?? false,
+        clusterMaxZoom: props.clusterMaxZoom ?? geojsonSource.maxzoom - 1,
+        clusterRadius: props.clusterRadius ?? 50
+      });
+      clusterOptionsUpdated = true;
+    }
     for (const key of changedKeys) {
       if (key === 'data') {
-        (source as GeoJSONSourceImplementation).setData(props.data);
-      } else {
+        // Only send data when it changed, it may have been set imperatively
+        geojsonSource.setData(props.data);
+      } else if (!clusterOptionsUpdated || !(CLUSTER_OPTIONS as readonly string[]).includes(key)) {
         // eslint-disable-next-line
         console.warn(`Unable to update <Source> prop: ${key}`);
       }
