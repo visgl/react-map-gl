@@ -6,10 +6,10 @@ This component allows apps to create a [map layer](https://maplibre.org/maplibre
 ```tsx
 import * as React from 'react';
 import {Map, Layer} from 'react-map-gl/maplibre';
-import type {FillLayer} from 'react-map-gl/maplibre';
+import type {LayerProps} from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
-const parkLayer: FillLayer = {
+const parkLayer: LayerProps = {
   id: 'landuse_park',
   type: 'fill',
   source: 'vector',
