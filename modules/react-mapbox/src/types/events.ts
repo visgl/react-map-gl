@@ -28,6 +28,8 @@ export type MapBoxZoomEvent =
   | MapEventOf<'boxzoomend'>
   | MapEventOf<'boxzoomcancel'>;
 
+export type MapStyleImageMissingEvent = MapEventOf<'styleimagemissing'>;
+
 export type MapCallbacks = {
   onMouseDown?: (e: MapMouseEvent) => void;
   onMouseUp?: (e: MapMouseEvent) => void;
@@ -74,6 +76,7 @@ export type MapCallbacks = {
   onData?: (e: MapStyleDataEvent | MapSourceDataEvent) => void;
   onStyleData?: (e: MapStyleDataEvent) => void;
   onSourceData?: (e: MapSourceDataEvent) => void;
+  onStyleImageMissing?: (e: MapStyleImageMissingEvent) => void;
 };
 
 interface IMapEvent<SourceT, OriginalEventT = undefined> {

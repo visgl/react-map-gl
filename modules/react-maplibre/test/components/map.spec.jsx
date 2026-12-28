@@ -392,6 +392,27 @@ test('Map resets camera constraints when reusing a map', async () => {
   }
 });
 
+test('Map calls onStyleImageMissing', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const missingImages = [];
+  const mapStyle = {
+    version: 8,
+    sources: {point: {type: 'geojson', data: {type: 'Point', coordinates: [0, 0]}}},
+    layers: [{id: 'icon', type: 'symbol', source: 'point', layout: {'icon-image': 'marker'}}]
+  };
+
+  await act(() =>
+    root.render(
+      <Map ref={mapRef} mapStyle={mapStyle} onStyleImageMissing={e => missingImages.push(e.id)} />
+    )
+  );
+  await waitForMapLoad(mapRef);
+  await expect.poll(() => missingImages).toEqual(['marker']);
+
+  await act(() => root.unmount());
+});
+
 test('Map#uncontrolled', async () => {
   await actUntil(resolveTest => {
     const root = createRoot(document.createElement('div'));

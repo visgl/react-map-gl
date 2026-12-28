@@ -13,6 +13,7 @@ import type {
   MapEventType,
   MapStyleDataEvent,
   MapSourceDataEvent,
+  MapStyleImageMissingEvent,
   MapWheelEvent
 } from 'maplibre-gl';
 
@@ -28,6 +29,7 @@ export type {
   MapLayerTouchEvent,
   MapStyleDataEvent,
   MapSourceDataEvent,
+  MapStyleImageMissingEvent,
   MapWheelEvent
 };
 
@@ -77,6 +79,7 @@ export type MapCallbacks = {
   onData?: (e: MapStyleDataEvent | MapSourceDataEvent) => void;
   onStyleData?: (e: MapStyleDataEvent) => void;
   onSourceData?: (e: MapSourceDataEvent) => void;
+  onStyleImageMissing?: (e: MapStyleImageMissingEvent) => void;
 };
 
 interface MapEvent<SourceT, OriginalEventT = undefined> {

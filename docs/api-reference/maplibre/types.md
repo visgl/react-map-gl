@@ -256,6 +256,14 @@ An object with the following fields:
 
 See [MapSourceDataEvent](https://maplibre.org/maplibre-gl-js/docs/API/classes/MapSourceDataEvent/).
 
+#### MapStyleImageMissingEvent
+
+An object with the following fields:
+
+- `type`: 'styleimagemissing'
+- `target`: [Map](https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/)
+- `id`: string - the id of the missing image
+
 #### ErrorEvent
 
 An object with the following fields:

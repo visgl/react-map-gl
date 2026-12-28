@@ -426,6 +426,12 @@ Called when the map's style loads or changes. See [MapStyleDataEvent](https://ma
 
 Called when one of the map's sources loads or changes, including if a tile belonging to a source loads or changes. See [MapSourceDataEvent](https://maplibre.org/maplibre-gl-js/docs/API/classes/MapSourceDataEvent/) for more information.
 
+#### `onStyleImageMissing`: (event: [MapStyleImageMissingEvent](./types.md#mapstyleimagemissingevent)) => void {#onstyleimagemissing}
+
+Called when an icon or pattern in the style needs an image that the map does not have. See [MapStyleImageMissingEvent](https://maplibre.org/maplibre-gl-js/docs/API/classes/MapStyleImageMissingEvent/) for more information.
+
+In MapLibre v4 and v5, use it to add the image with `event.target.addImage(event.id, image)`. In MapLibre v6 this event only reports the missing image. Use [setMissingStyleImageResolver](https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/#setmissingstyleimageresolver) to supply it.
+
 ### Other options
 
 The following props, along with any [options](https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapOptions/) of the `Map` class not listed above, can be specified to construct the underlying `Map` instance. 

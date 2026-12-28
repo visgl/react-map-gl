@@ -59,6 +59,7 @@ export type MapCallbacks = {
   onData?: (e: MapStyleDataEvent | MapSourceDataEvent) => void;
   onStyleData?: (e: MapStyleDataEvent) => void;
   onSourceData?: (e: MapSourceDataEvent) => void;
+  onStyleImageMissing?: (e: MapStyleImageMissingEvent) => void;
 };
 
 export type {
@@ -96,6 +97,11 @@ export type ViewStateChangeEvent = MapEvent<MouseEvent | TouchEvent | WheelEvent
     | 'pitch'
     | 'pitchend';
   viewState: ViewState;
+};
+
+export type MapStyleImageMissingEvent = MapEvent & {
+  type: 'styleimagemissing';
+  id: string;
 };
 
 export type PopupEvent = {
