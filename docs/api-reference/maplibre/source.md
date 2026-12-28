@@ -6,18 +6,18 @@ This component allows apps to create a [map source](https://maplibre.org/maplibr
 ```tsx
 import * as React from 'react';
 import {Map, Source, Layer} from 'react-map-gl/maplibre';
-import type {CircleLayer} from 'react-map-gl/maplibre';
+import type {LayerProps} from 'react-map-gl/maplibre';
 import type {FeatureCollection} from 'geojson';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 const geojson: FeatureCollection = {
   type: 'FeatureCollection',
   features: [
-    {type: 'Feature', geometry: {type: 'Point', coordinates: [-122.4, 37.8]}}
+    {type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [-122.4, 37.8]}}
   ]
 };
 
-const layerStyle: CircleLayer = {
+const layerStyle: LayerProps = {
   id: 'point',
   type: 'circle',
   paint: {
