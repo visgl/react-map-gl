@@ -64,7 +64,7 @@ function updateSource(source: AnySourceImplementation, props: SourceProps, prevP
   if (type === 'geojson') {
     const geojsonSource = source as GeoJSONSourceImplementation;
     let clusterOptionsUpdated = false;
-    if ('setClusterOptions' in geojsonSource && clusterOptionsChanged) {
+    if (clusterOptionsChanged && 'setClusterOptions' in geojsonSource) {
       // setClusterOptions ignores undefined values, so pass the library defaults explicitly
       geojsonSource.setClusterOptions({
         cluster: props.cluster ?? false,
@@ -73,11 +73,14 @@ function updateSource(source: AnySourceImplementation, props: SourceProps, prevP
       });
       clusterOptionsUpdated = true;
     }
-    if (
-      !clusterOptionsUpdated ||
-      changedKeys.some(key => !CLUSTER_OPTIONS.includes(key as (typeof CLUSTER_OPTIONS)[number]))
-    ) {
-      geojsonSource.setData(props.data);
+    for (const key of changedKeys) {
+      if (key === 'data') {
+        // Only send data when it changed, it may have been set imperatively
+        geojsonSource.setData(props.data);
+      } else if (!clusterOptionsUpdated || !(CLUSTER_OPTIONS as readonly string[]).includes(key)) {
+        // eslint-disable-next-line
+        console.warn(`Unable to update <Source> prop: ${key}`);
+      }
     }
   } else if (type === 'image') {
     (source as ImageSourceImplementation).updateImage({
@@ -152,16 +155,17 @@ export function Source(props: SourceProps) {
   }
   propsRef.current = props;
 
-  return (
-    (source &&
-      React.Children.map(
-        props.children,
-        child =>
-          child &&
-          cloneElement(child, {
-            source: id
-          })
-      )) ||
-    null
-  );
+  return source ? renderChildren(props.children, id) : null;
+}
+
+function renderChildren(children: React.ReactNode, id: string): React.ReactNode {
+  return React.Children.map(children, child => {
+    if (!React.isValidElement<{children?: React.ReactNode; source?: string}>(child)) {
+      return child;
+    }
+    if (child.type === React.Fragment) {
+      return cloneElement(child, {}, renderChildren(child.props.children, id));
+    }
+    return cloneElement(child, {source: id});
+  });
 }

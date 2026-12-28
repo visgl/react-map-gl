@@ -1,7 +1,7 @@
 {
   "name": "@vis.gl/react-mapbox",
   "description": "React components for Mapbox GL JS",
-  "version": "8.1.0-alpha.2",
+  "version": "8.2.0-beta.2",
   "keywords": [
     "mapbox",
     "mapbox-gl",
@@ -30,6 +30,9 @@
     "dist",
     "README.md"
   ],
+  "dependencies": {
+    "@vis.gl/react-fiber": "1.0.0-alpha.3"
+  },
   "devDependencies": {
     "mapbox-gl": "^3.9.0"
   },

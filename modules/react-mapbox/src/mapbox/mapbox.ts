@@ -51,9 +51,11 @@ export type MapboxProps = Partial<ViewState> &
     gl?: WebGLRenderingContext;
 
     /** For external controller to override the camera state */
-    viewState?: ViewState & {
-      width: number;
-      height: number;
+    viewState?: Omit<ViewState, 'padding'> & {
+      padding?: ViewState['padding'];
+      /** If given, the map resizes when its canvas does not match. */
+      width?: number;
+      height?: number;
     };
 
     // Styling
@@ -73,9 +75,9 @@ export type MapboxProps = Partial<ViewState> &
     fog?: FogSpecification;
     /** Light properties of the map. */
     light?: LightSpecification;
-    /** Terrain property of the style. Must conform to the Terrain Style Specification .
-     * If `undefined` is provided, removes terrain from the map. */
-    terrain?: TerrainSpecification;
+    /** Terrain property of the style. Must conform to the Terrain Style Specification.
+     * If `null` is provided, or the prop is removed, removes terrain from the map. */
+    terrain?: TerrainSpecification | null;
 
     /** Default layers to query on pointer events */
     interactiveLayerIds?: string[];
@@ -90,7 +92,7 @@ const DEFAULT_SETTINGS = {
   maxZoom: 22,
   minPitch: 0,
   maxPitch: 85,
-  maxBounds: [-180, -85.051129, 180, 85.051129],
+  maxBounds: null,
   projection: 'mercator',
   renderWorldCopies: true
 };
@@ -181,6 +183,8 @@ export default class Mapbox {
   // Internal states
   /** Making updates driven by React props. Do not trigger React callbacks to avoid infinite loop */
   private _internalUpdate: boolean = false;
+  // Whether the map's terrain was set by the terrain prop, so removing the prop clears it
+  private _isTerrainFromProps: boolean = false;
   /** Map is currently rendering */
   private _inRender: boolean = false;
   /** Map features under the pointer */
@@ -251,9 +255,16 @@ export default class Mapbox {
     // intoto the new container from the props.
     // Step 1: reparenting child nodes from old container to new container
     const oldContainer = map.getContainer();
-    container.className = oldContainer.className;
-    while (oldContainer.childNodes.length > 0) {
-      container.appendChild(oldContainer.childNodes[0]);
+    // The old and new containers are the same node when effects re-run without
+    // the DOM being recreated (React StrictMode replay, Activity/bfcache
+    // restore) - moving childNodes[0] to the end of the same node would then
+    // loop forever, and the children are already in place.
+    if (oldContainer !== container) {
+      container.className = oldContainer.className;
+      oldContainer.querySelector('[mapboxgl-children]')?.remove();
+      while (oldContainer.childNodes.length > 0) {
+        container.appendChild(oldContainer.childNodes[0]);
+      }
     }
     // Step 2: replace the internal container with new container from the react component
     // @ts-ignore
@@ -382,11 +393,6 @@ export default class Mapbox {
   /* eslint-enable complexity,max-statements */
 
   recycle() {
-    // Clean up unnecessary elements before storing for reuse.
-    const container = this.map.getContainer();
-    const children = container.querySelector('[mapboxgl-children]');
-    children?.remove();
-
     Mapbox.savedMaps.push(this);
   }
 
@@ -429,7 +435,10 @@ export default class Mapbox {
     const {viewState} = nextProps;
     if (viewState) {
       const map = this._map;
-      if (viewState.width !== map.transform.width || viewState.height !== map.transform.height) {
+      if (
+        (viewState.width !== undefined && viewState.width !== map.transform.width) ||
+        (viewState.height !== undefined && viewState.height !== map.transform.height)
+      ) {
         map.resize();
         return true;
       }
@@ -498,9 +507,12 @@ export default class Mapbox {
         diff: styleDiffing
       };
       if ('localIdeographFontFamily' in nextProps) {
-        // @ts-ignore Mapbox specific prop
+        // localIdeographFontFamily is a MapOptions field in mapbox-gl v3; TS 4.9+ in-narrowing makes this type-safe
         options.localIdeographFontFamily = nextProps.localIdeographFontFamily;
       }
+      // The new style brings its own terrain, so the prop's terrain is gone. If the prop is
+      // still set, the next update applies it again.
+      this._isTerrainFromProps = false;
       this._map.setStyle(normalizeStyle(mapStyle), options);
       return true;
     }
@@ -524,14 +536,22 @@ export default class Mapbox {
         changed = true;
         map.setFog(nextProps.fog);
       }
-      if (
-        'terrain' in nextProps &&
+      const {terrain} = nextProps;
+      if (map.setTerrain && terrain === undefined && this._isTerrainFromProps) {
+        // The prop was removed. This also runs on later style and source events, so a removal
+        // made while the style was loading is applied once it loads.
+        changed = true;
+        this._isTerrainFromProps = false;
+        map.setTerrain(null);
+      } else if (
         map.setTerrain &&
-        !deepEqual(nextProps.terrain, currProps.terrain)
+        terrain !== undefined &&
+        !deepEqual(terrain, currProps.terrain)
       ) {
-        if (!nextProps.terrain || map.getSource(nextProps.terrain.source)) {
+        if (!terrain || map.getSource(terrain.source)) {
           changed = true;
-          map.setTerrain(nextProps.terrain);
+          this._isTerrainFromProps = Boolean(terrain);
+          map.setTerrain(terrain);
         }
       }
     }

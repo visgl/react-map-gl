@@ -1,10 +1,10 @@
 /* global document */
-import {expect, test} from 'vitest';
+import {expect, test, vi} from 'vitest';
 import * as React from 'react';
 import {createRoot} from 'react-dom/client';
 import {act} from 'react-dom/test-utils';
-import {Map, Source} from '@vis.gl/react-maplibre';
-import {waitForMapLoad, waitForMapStyleLoad, actUntil} from '../utils/test-utils';
+import {Map, Source, Layer} from '@vis.gl/react-maplibre';
+import {waitForMapLoad, waitForMapStyleLoad, actUntil, sleep} from '../utils/test-utils';
 
 test('Source/Layer', async () => {
   const root = createRoot(document.createElement('div'));
@@ -23,12 +23,21 @@ test('Source/Layer', async () => {
   await act(() =>
     root.render(
       <Map ref={mapRef}>
-        <Source id="my-data" type="geojson" data={geoJSON} />
+        <Source id="my-data" type="geojson" data={geoJSON}>
+          <React.Fragment key="group">
+            <>
+              <Layer id="nested" type="circle" />
+            </>
+          </React.Fragment>
+        </Source>
       </Map>
     )
   );
   await waitForMapLoad(mapRef);
   expect(mapRef.current.getSource('my-data'), 'Source is added').toBeTruthy();
+  expect(mapRef.current.getLayer('nested')?.source, 'Layer in a fragment inherits source').toBe(
+    'my-data'
+  );
 
   const styleLoaded = waitForMapStyleLoad(mapRef);
   await act(() =>
@@ -53,6 +62,88 @@ test('Source/Layer', async () => {
 
   await act(() => root.render(<Map ref={mapRef} mapStyle={mapStyle} />));
   expect(mapRef.current.getSource('my-data'), 'Source is removed').toBeFalsy();
+
+  await act(() => root.unmount());
+});
+
+test('Source/geojson keeps data set imperatively when another prop changes', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+
+  const mapStyle = {version: 8, sources: {}, layers: []};
+  const emptyData = {type: 'FeatureCollection', features: []};
+  const pushedData = {
+    type: 'FeatureCollection',
+    features: [{type: 'Feature', geometry: {type: 'Point', coordinates: [0, 0]}, properties: {}}]
+  };
+
+  await act(() =>
+    root.render(
+      <Map ref={mapRef} mapStyle={mapStyle}>
+        <Source id="my-data" type="geojson" data={emptyData} tolerance={0.375} />
+      </Map>
+    )
+  );
+  await waitForMapLoad(mapRef);
+  const source = mapRef.current.getSource('my-data');
+  expect(source, 'Source is added').toBeTruthy();
+  source.setData(pushedData);
+
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  await act(() =>
+    root.render(
+      <Map ref={mapRef} mapStyle={mapStyle}>
+        <Source id="my-data" type="geojson" data={emptyData} tolerance={1} />
+      </Map>
+    )
+  );
+  expect(await source.getData(), 'Data set with setData is kept').toEqual(pushedData);
+  expect(warn, 'Option that cannot be applied is reported').toHaveBeenCalledWith(
+    'Unable to update <Source> prop: tolerance'
+  );
+  warn.mockRestore();
+
+  await act(() => root.unmount());
+});
+
+test('Source passes its ID to a list of layers in a fragment', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const data = {type: 'FeatureCollection', features: []};
+  const mapStyle = {version: 8, sources: {}, layers: []};
+  const renderLayers = (ids, color) =>
+    act(() =>
+      root.render(
+        <Map ref={mapRef} mapStyle={mapStyle}>
+          <Source id="my-data" type="geojson" data={data}>
+            {false}
+            <>
+              {ids.map(id => (
+                <Layer key={id} id={id} type="circle" paint={{'circle-color': color}} />
+              ))}
+            </>
+          </Source>
+        </Map>
+      )
+    );
+
+  await renderLayers(['a', 'b'], 'red');
+  await waitForMapLoad(mapRef);
+  await act(() => sleep(100));
+  const map = mapRef.current.getMap();
+  expect(map.getLayer('a')?.source, 'first layer inherits source').toBe('my-data');
+  expect(map.getLayer('b')?.source, 'second layer inherits source').toBe('my-data');
+
+  const layerA = map.getLayer('a');
+  await renderLayers(['a', 'b'], 'blue');
+  await act(() => sleep(100));
+  expect(map.getLayer('a'), 'a re-render keeps the layer').toBe(layerA);
+  expect(map.getPaintProperty('a', 'circle-color'), 'paint updates').toBe('blue');
+
+  await renderLayers(['b'], 'blue');
+  await act(() => sleep(100));
+  expect(map.getLayer('a'), 'a dropped layer is removed').toBeUndefined();
+  expect(map.getLayer('b')?.source, 'the other layer stays').toBe('my-data');
 
   await act(() => root.unmount());
 });
@@ -92,6 +183,7 @@ test('Source/geojson cluster options', async () => {
     return setData(data);
   };
 
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   await act(() =>
     root.render(
       <Map ref={mapRef} mapStyle={mapStyle}>
@@ -102,6 +194,10 @@ test('Source/geojson cluster options', async () => {
   expect(setClusterOptionsCalls, 'Cluster options are updated').toEqual([
     {cluster: true, clusterMaxZoom: 17, clusterRadius: 30}
   ]);
+  expect(warn, 'Cluster options are not reported as unsupported').not.toHaveBeenCalledWith(
+    expect.stringContaining('Unable to update <Source> prop')
+  );
+  warn.mockRestore();
   expect(setDataCalls, 'Data is not reset when only cluster options change').toEqual([]);
 
   const geoJSON2 = {

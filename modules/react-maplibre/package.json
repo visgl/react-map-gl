@@ -1,7 +1,7 @@
 {
   "name": "@vis.gl/react-maplibre",
   "description": "React components for Maplibre GL JS",
-  "version": "8.1.0-alpha.2",
+  "version": "8.2.0-beta.2",
   "keywords": [
     "maplibre",
     "maplibre-gl",
@@ -31,7 +31,8 @@
     "README.md"
   ],
   "dependencies": {
-    "@maplibre/maplibre-gl-style-spec": "^19.2.1"
+    "@maplibre/maplibre-gl-style-spec": "^19.2.1",
+    "@vis.gl/react-fiber": "1.0.0-alpha.3"
   },
   "devDependencies": {
     "maplibre-gl": "^6.0.0"

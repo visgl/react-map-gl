@@ -1,5 +1,13 @@
 # What's new
 
+## react-map-gl v8.2
+
+Release date: Dec 2026
+
+- `Map` works with deck.gl 10 with no code to pass the map or the camera between them. A deck.gl map root inside `Map` finds the map, and a `Map` inside deck.gl's `<Html behind>` follows deck.gl's camera. See "Using with deck.gl" for [MapLibre](./api-reference/maplibre/map.md#using-with-deckgl) and [Mapbox](./api-reference/mapbox/map.md#using-with-deckgl).
+
+Two changes may need updates to your code. See the [upgrade guide](./upgrade-guide.md#upgrading-to-v82).
+
 ## react-map-gl v8.1
 
 Release date: Oct 2025
@@ -81,7 +89,7 @@ Release date: Jan 6, 2020
 - **NavigationControl**: new `label` prop
 - **GeolocateControl**: new `label`, `onGeolocate`, `auto` props
 - **New Export**: `WebMercatorViewport` is re-exported from the `viewport-mercator-project` library for ease of use. It's recommended to import it from `react-map-gl` instead to avoid future dependency change.
-- **New Example**: [Clusters](https://visgl.github.io/react-map-gl/examples/clusters)
+- **New Example**: [Clusters](https://visgl.github.io/react-map-gl/examples/mapbox/clusters)
 
 ## react-map-gl v5.1
 
@@ -91,7 +99,7 @@ Release date: Oct 30, 2019
 
 - **New Components**: [`Layer`](https://github.com/visgl/react-map-gl/tree/5.1-release/docs/components/layer.md) and [`Source`](https://github.com/visgl/react-map-gl/tree/5.1-release/docs/components/source.md) have been added to provide better React parity with the `Mapbox GL JS` API.
 - **Viewport transition**: `transitionDuration` can be set to `'auto'` when using [`FlyToInterpolator`](https://github.com/visgl/react-map-gl/tree/5.1-release/docs/components/fly-to-interpolator.md).
-- **New Example**: Add an [example](https://visgl.github.io/react-map-gl/examples/draw-polygon) with drawing library [react-map-gl-draw](https://github.com/uber/nebula.gl/tree/master/modules/react-map-gl-draw).
+- **New Example**: Add an [example](https://visgl.github.io/react-map-gl/examples/mapbox/draw-polygon) with drawing library [react-map-gl-draw](https://github.com/uber/nebula.gl/tree/master/modules/react-map-gl-draw).
 
 ## react-map-gl v5.0
 
@@ -203,11 +211,11 @@ Release date: July 27th, 2017
 
 #### [InteractiveMap (New, MapGL replacement)](https://github.com/visgl/react-map-gl/tree/3.0-release/docs/components/interactive-map.md)
 
-This is a wrapper on top of `StaticMap`. It takes all the props of `StaticMap` and additional ones such as `onViewportChange`, `scrollZoom`, `dragRotate`, etc. to control interactivity on the map. See [Source Code](https://github.com/visgl/react-map-gl/tree/7.0-release/src/components/interactive-map.js) for more information.
+This is a wrapper on top of `StaticMap`. It takes all the props of `StaticMap` and additional ones such as `onViewportChange`, `scrollZoom`, `dragRotate`, etc. to control interactivity on the map. See [Source Code](https://github.com/visgl/react-map-gl/blob/3.0-release/src/components/interactive-map.js) for more information.
 
 #### [StaticMap (New)](https://github.com/visgl/react-map-gl/tree/3.0-release/docs/components/static-map.md)
 
-This is the React wrapper around `Mapbox GL JS` and takes in viewport properties such as `width`, `height`, `latitude`, `longitude`. Style diffing and updating logic also live here. See [Source Code](https://github.com/visgl/react-map-gl/tree/7.0-release/src/components/static-map.js) for more information.
+This is the React wrapper around `Mapbox GL JS` and takes in viewport properties such as `width`, `height`, `latitude`, `longitude`. Style diffing and updating logic also live here. See [Source Code](https://github.com/visgl/react-map-gl/blob/3.0-release/src/components/static-map.js) for more information.
 
 #### Overlays
 

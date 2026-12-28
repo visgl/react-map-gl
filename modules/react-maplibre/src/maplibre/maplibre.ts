@@ -70,9 +70,11 @@ export type MaplibreProps = Partial<ViewState> &
     gl?: WebGLRenderingContext;
 
     /** For external controller to override the camera state */
-    viewState?: ViewState & {
-      width: number;
-      height: number;
+    viewState?: Omit<ViewState, 'padding'> & {
+      padding?: ViewState['padding'];
+      /** If given, the map resizes when its canvas does not match. */
+      width?: number;
+      height?: number;
     };
 
     // Styling
@@ -90,8 +92,8 @@ export type MaplibreProps = Partial<ViewState> &
     /** Light properties of the map. */
     light?: LightSpecification;
     /** Terrain property of the style. Must conform to the Terrain Style Specification.
-     * If `undefined` is provided, removes terrain from the map. */
-    terrain?: TerrainSpecification;
+     * If `null` is provided, or the prop is removed, removes terrain from the map. */
+    terrain?: TerrainSpecification | null;
     /** Sky properties of the map. Must conform to the Sky Style Specification. */
     sky?: SkySpecification;
 
@@ -104,7 +106,7 @@ export type MaplibreProps = Partial<ViewState> &
 const DEFAULT_STYLE = {version: 8, sources: {}, layers: []} as StyleSpecification;
 
 const DEFAULT_SETTINGS = {
-  maxBounds: [-180, -85.051129, 180, 85.051129],
+  maxBounds: null,
   projection: 'mercator',
   renderWorldCopies: true
 };
@@ -189,6 +191,7 @@ export default class Maplibre {
     projection?: ProjectionSpecification;
     terrain?: TerrainSpecification | null;
   } = {};
+  private _isTerrainFromProps: boolean = false;
 
   static savedMaps: Maplibre[] = [];
 
@@ -236,9 +239,16 @@ export default class Maplibre {
     // intoto the new container from the props.
     // Step 1: reparenting child nodes from old container to new container
     const oldContainer = map.getContainer();
-    container.className = oldContainer.className;
-    while (oldContainer.childNodes.length > 0) {
-      container.appendChild(oldContainer.childNodes[0]);
+    // The old and new containers are the same node when effects re-run without
+    // the DOM being recreated (React StrictMode replay, Activity/bfcache
+    // restore) - moving childNodes[0] to the end of the same node would then
+    // loop forever, and the children are already in place.
+    if (oldContainer !== container) {
+      container.className = oldContainer.className;
+      oldContainer.querySelector('[mapboxgl-children]')?.remove();
+      while (oldContainer.childNodes.length > 0) {
+        container.appendChild(oldContainer.childNodes[0]);
+      }
     }
     // Step 2: replace the internal container with new container from the react component
     // @ts-ignore
@@ -341,6 +351,7 @@ export default class Maplibre {
         projection: map.getProjection?.(),
         terrain: map.getTerrain()
       };
+      this._isTerrainFromProps = false;
       this._updateStyleComponents(this.props);
     });
     map.on('sourcedata', () => {
@@ -361,11 +372,6 @@ export default class Maplibre {
   /* eslint-enable complexity,max-statements */
 
   recycle() {
-    // Clean up unnecessary elements before storing for reuse.
-    const container = this.map.getContainer();
-    const children = container.querySelector('[mapboxgl-children]');
-    children?.remove();
-
     Maplibre.savedMaps.push(this);
   }
 
@@ -402,7 +408,10 @@ export default class Maplibre {
     if (viewState) {
       const map = this._map;
       const canvas = map.getCanvas();
-      if (viewState.width !== canvas.clientWidth || viewState.height !== canvas.clientHeight) {
+      if (
+        (viewState.width !== undefined && viewState.width !== canvas.clientWidth) ||
+        (viewState.height !== undefined && viewState.height !== canvas.clientHeight)
+      ) {
         map.resize();
         return true;
       }
@@ -500,9 +509,12 @@ export default class Maplibre {
         diff: styleDiffing
       };
       if ('localIdeographFontFamily' in nextProps) {
-        // @ts-ignore Mapbox specific prop
+        // localIdeographFontFamily is a MapLibre StyleOptions field; TS 4.9+ in-narrowing makes this type-safe
         options.localIdeographFontFamily = nextProps.localIdeographFontFamily;
       }
+      // The new style brings its own terrain, so the prop's terrain is gone. If the prop is
+      // still set, the next update applies it again.
+      this._isTerrainFromProps = false;
       this._map.setStyle(normalizeStyle(mapStyle), options);
     }
   }
@@ -515,6 +527,10 @@ export default class Maplibre {
   private _updateStyleComponents({light, projection, sky, terrain}: MaplibreProps): void {
     const map = this._map;
     const currProps = this._styleComponents;
+    if (terrain === undefined && this._isTerrainFromProps) {
+      // The prop was removed. Terrain that is defined by mapStyle is left alone.
+      terrain = null;
+    }
     // We can safely manipulate map style once it's loaded
     if (map.style?._loaded) {
       if (light && !deepEqual(light, currProps.light)) {
@@ -537,8 +553,12 @@ export default class Maplibre {
       if (terrain !== undefined && !deepEqual(terrain, currProps.terrain)) {
         if (!terrain || map.getSource(terrain.source)) {
           currProps.terrain = terrain;
+          this._isTerrainFromProps = Boolean(terrain);
           map.setTerrain(terrain);
         }
+      } else if (terrain) {
+        // The prop matches the terrain of mapStyle. Removing the prop still clears it.
+        this._isTerrainFromProps = true;
       }
     }
   }
@@ -574,6 +594,10 @@ export default class Maplibre {
       return;
     }
     e.viewState = this._propsedCameraUpdate || transformToViewState(getTransformLike(this._map));
+    if (e.type === 'moveend') {
+      // Apply controlled props that were deferred while the camera was moving.
+      this._updateViewState(this.props);
+    }
     // @ts-ignore
     const cb = this.props[cameraEvents[e.type]];
     if (cb) {
