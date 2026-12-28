@@ -96,6 +96,8 @@ Called when dragging starts, if `draggable` is `true`.
 
 Called while dragging, if `draggable` is `true`.
 
+With `onDrag`, `longitude` and `latitude` control the marker during the drag. Update them in the callback to let it follow the pointer. Without `onDrag`, the marker keeps following the pointer when it re-renders with the same coordinates.
+
 #### `onDragEnd`: (evt: [MarkerDragEvent](./types.md#markerdragevent)) => void {#ondragend}
 
 Called when dragging ends, if `draggable` is `true`.
