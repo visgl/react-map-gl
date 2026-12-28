@@ -261,9 +261,15 @@ export default class Mapbox {
     // loop forever, and the children are already in place.
     if (oldContainer !== container) {
       container.className = oldContainer.className;
-      oldContainer.querySelector('[mapboxgl-children]')?.remove();
-      while (oldContainer.childNodes.length > 0) {
-        container.appendChild(oldContainer.childNodes[0]);
+      // React may still own its child container after an Activity hides the map.
+      // Leave that node for React to reconcile, and move only the map's nodes.
+      const reactChildren = oldContainer.querySelector(':scope > [mapboxgl-children]');
+      for (let child = oldContainer.firstChild; child; ) {
+        const next = child.nextSibling;
+        if (child !== reactChildren) {
+          container.appendChild(child);
+        }
+        child = next;
       }
     }
     // Step 2: replace the internal container with new container from the react component
