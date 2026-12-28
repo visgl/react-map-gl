@@ -7,7 +7,7 @@ You can inject data and mapbox native layers using the [Source](../api-reference
 ```tsx
 import * as React from 'react';
 import Map, {Source, Layer} from 'react-map-gl/maplibre';
-import type {CircleLayer} from 'react-map-gl/maplibre';
+import type {LayerProps} from 'react-map-gl/maplibre';
 import type {FeatureCollection} from 'geojson';
 
 const geojson: FeatureCollection = {
@@ -24,7 +24,7 @@ const geojson: FeatureCollection = {
   ]
 };
 
-const layerStyle: CircleLayer = {
+const layerStyle: LayerProps = {
   id: 'point',
   type: 'circle',
   paint: {
