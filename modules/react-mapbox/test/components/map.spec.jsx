@@ -617,3 +617,55 @@ test('Map#viewState resizes only when it gives a size', async () => {
 
   await act(() => root.unmount());
 });
+
+test('Map does not report the camera of the previous owner when reusing a map', async () => {
+  const root = createRoot(document.createElement('div'));
+  const mapRef = {current: null};
+  const zooms = [];
+  const onCamera = e => zooms.push(e.viewState.zoom);
+  const renderMap = (key, zoom) =>
+    act(() =>
+      root.render(
+        <Map
+          key={key}
+          reuseMaps
+          ref={mapRef}
+          mapLib={import('mapbox-gl-v3')}
+          mapboxAccessToken={MapboxAccessToken}
+          mapStyle={{version: 8, sources: {}, layers: []}}
+          initialViewState={{longitude: -100, latitude: 40, zoom}}
+          minZoom={zoom - 1}
+          onMoveStart={onCamera}
+          onMove={onCamera}
+          onZoom={onCamera}
+          onMoveEnd={onCamera}
+        />
+      )
+    );
+
+  await renderMap('first', 4);
+  await waitForMapLoad(mapRef);
+  const reused = mapRef.current.getMap();
+  await act(() => mapRef.current.jumpTo({zoom: 5}));
+  expect(zooms, 'camera events of the first map').toContain(5);
+  await act(() => root.render(<div />));
+
+  zooms.length = 0;
+  await renderMap('second', 8);
+  await waitForMapLoad(mapRef);
+  await act(() => sleep(100));
+  expect(mapRef.current.getMap(), 'the map is reused').toBe(reused);
+  expect(mapRef.current.getZoom(), 'the new camera is applied').toBe(8);
+  expect(
+    zooms.filter(zoom => zoom !== 8),
+    'only the new camera is reported'
+  ).toEqual([]);
+
+  await act(() => mapRef.current.jumpTo({zoom: 9}));
+  expect(zooms, 'later camera changes are reported').toContain(9);
+
+  await act(() => root.unmount());
+  while (Mapbox.savedMaps.length > 0) {
+    Mapbox.savedMaps.pop().destroy();
+  }
+});
