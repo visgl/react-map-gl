@@ -4,11 +4,12 @@ React component that wraps maplibre-gl's [TerrainControl](https://maplibre.org/m
 
 ```tsx
 import * as React from 'react';
-import {Map, MapStyle, TerrainControl} from 'react-map-gl/maplibre';
+import {Map, TerrainControl} from 'react-map-gl/maplibre';
+import type {StyleSpecification} from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 // https://maplibre.org/maplibre-gl-js/docs/examples/3d-terrain/
-const MAP_STYLE: MapStyle = {
+const MAP_STYLE: StyleSpecification = {
   version: 8,
   sources: {
     osm: {
@@ -47,7 +48,7 @@ function App() {
     }}
     mapStyle={MAP_STYLE}
   >
-    <TerrainControl />
+    <TerrainControl source="terrainSource" />
   </Map>;
 }
 ```
