@@ -119,8 +119,16 @@ export const Marker = memo(
         return undefined;
       }
       const element = marker.getElement();
+      const defaultLabel = element.getAttribute('aria-label');
       element.setAttribute('aria-label', ariaLabel);
-      return () => element.removeAttribute('aria-label');
+      return () => {
+        // The map library only adds its default label once, so put it back
+        if (defaultLabel === null) {
+          element.removeAttribute('aria-label');
+        } else {
+          element.setAttribute('aria-label', defaultLabel);
+        }
+      };
     }, [ariaLabel]);
 
     useImperativeHandle(ref, () => marker, []);

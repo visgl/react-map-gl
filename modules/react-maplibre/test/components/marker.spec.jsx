@@ -130,7 +130,7 @@ test('Marker aria-label', async () => {
   expect(getLabel(), 'label is only written when it changes').toBe('Set by the app');
 
   await render(<div>Library</div>);
-  expect(getLabel(), 'label is removed').toBe(null);
+  expect(getLabel(), 'default label is restored').toBe('Map marker');
 
   await act(() => root.unmount());
 });
