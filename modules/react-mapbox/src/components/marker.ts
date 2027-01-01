@@ -28,6 +28,17 @@ export type MarkerProps = MarkerOptions & {
   children?: React.ReactNode;
 };
 
+/** Returns the `aria-label` of the first direct child that has one */
+function getChildAriaLabel(children: React.ReactNode): string | undefined {
+  for (const child of React.Children.toArray(children)) {
+    const label = React.isValidElement<React.AriaAttributes>(child) && child.props['aria-label'];
+    if (label) {
+      return label;
+    }
+  }
+  return undefined;
+}
+
 /* eslint-disable complexity,max-statements */
 export const Marker = memo(
   forwardRef((props: MarkerProps, ref: React.Ref<MarkerInstance>) => {
@@ -99,6 +110,26 @@ export const Marker = memo(
     useEffect(() => {
       applyReactStyle(marker.getElement(), style);
     }, [style]);
+
+    // The map library gives the marker element a default label if it has none of its own.
+    // The element is a button, so the label of its content is not exposed to assistive technology.
+    const ariaLabel = getChildAriaLabel(props.children);
+    useEffect(() => {
+      if (!ariaLabel) {
+        return undefined;
+      }
+      const element = marker.getElement();
+      const defaultLabel = element.getAttribute('aria-label');
+      element.setAttribute('aria-label', ariaLabel);
+      return () => {
+        // The map library only adds its default label once, so put it back
+        if (defaultLabel === null) {
+          element.removeAttribute('aria-label');
+        } else {
+          element.setAttribute('aria-label', defaultLabel);
+        }
+      };
+    }, [ariaLabel]);
 
     useImperativeHandle(ref, () => marker, []);
 

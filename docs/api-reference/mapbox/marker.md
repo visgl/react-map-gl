@@ -28,6 +28,8 @@ function App() {
 
 If `Marker` is mounted with child components, then its content will be rendered to the specified location. If it is mounted with no content, then a default marker will be used.
 
+If a direct child has an `aria-label`, `Marker` uses it as the accessible name of the marker.
+
 ## Properties
 
 ### Reactive Properties

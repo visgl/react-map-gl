@@ -101,3 +101,38 @@ test('Marker', async () => {
 
   await act(() => root.unmount());
 });
+
+test('Marker aria-label', async () => {
+  const rootContainer = document.createElement('div');
+  const root = createRoot(rootContainer);
+  const markerRef = {current: null};
+  const mapRef = {current: null};
+
+  const render = children =>
+    act(() =>
+      root.render(
+        <Map ref={mapRef} mapLib={import('mapbox-gl-v3')} mapboxAccessToken={MapboxAccessToken}>
+          <Marker ref={markerRef} longitude={-100} latitude={40}>
+            {children}
+          </Marker>
+        </Map>
+      )
+    );
+  const getLabel = () => markerRef.current.getElement().getAttribute('aria-label');
+
+  await render(<div aria-label="City hall" />);
+  await waitForMapLoad(mapRef);
+  expect(getLabel(), 'label of the child is used').toBe('City hall');
+
+  await render(<div aria-label="Library" />);
+  expect(getLabel(), 'label is updated').toBe('Library');
+
+  markerRef.current.getElement().setAttribute('aria-label', 'Set by the app');
+  await render(<div aria-label="Library" className="selected" />);
+  expect(getLabel(), 'label is only written when it changes').toBe('Set by the app');
+
+  await render(<div>Library</div>);
+  expect(getLabel(), 'default label is restored').toBe('Map marker');
+
+  await act(() => root.unmount());
+});
